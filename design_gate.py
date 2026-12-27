@@ -27,6 +27,56 @@ TEXT_SHADOW_RE = re.compile(r"text-shadow\s*:\s*([^;\}]+)", re.IGNORECASE)
 RULE_RE = re.compile(r"([^{}]+)\{([^{}]*)\}")
 
 
+# Check author declarations, including token aliases. The browser test also
+# checks inherited values and the computed background through ancestors.
+VARIABLE = re.compile(r"var\(\s*(--[\w-]+)\s*(?:,\s*([^()]*))?\)")
+LIME = re.compile(r"#d6eb83(?![\da-f])|rgb\(\s*214[,\s]+235[,\s]+131\s*\)", re.I)
+DARK = re.compile(r"#(?:142f2d|0f1716|153833)(?![\da-f])", re.I)
+
+
+def declarations(body):
+    for entry in body.split(";"):
+        name, sep, val = entry.partition(":")
+        if sep:
+            yield name.strip(), re.sub(r"\s*!important\s*$", "", val.strip(), flags=re.I)
+
+
+def resolve_tokens(value, tokens):
+    for _ in range(8):
+        result = VARIABLE.sub(lambda m: tokens.get(m[1], m[2] or m[0]), value)
+        if result == value or len(result) > 4096:
+            break
+        value = result
+    return value
+
+
+def check_contract(selector, body, palette):
+    rules = list(declarations(body))
+    local = {**palette, **{k: v for k, v in rules if k.startswith("--")}}
+    props = [(k.lower(), resolve_tokens(v, local)) for k, v in rules if not k.startswith("--")]
+    background = next((v for k, v in reversed(props) if k in ("background", "background-color")), "")
+    for name, value in props:
+        ink = name in ("color", "stroke", "fill", "outline", "outline-color") or name.startswith("border")
+        if ink and LIME.search(value) and not DARK.search(background):
+            yield f"lime foreground needs a dark background ({name})"
+        if name == "letter-spacing" and re.search(r"-\s*(?:\d|\.\d)", value):
+            english_only = all(re.search(r"""(?:\[lang=["']en["']\]|:lang\(en\))""", s) for s in selector.split(","))
+            if not english_only:
+                yield "negative letter-spacing outside English-only selector"
+        if name.startswith("border-") and name.endswith("radius"):
+            for part in value.replace("/", " ").split():
+                if part not in ("0", "0px", "6px", "8px", "12px"):
+                    yield f"unsupported corner radius {part}"
+
+
+def root_tokens(css):
+    tokens = {}
+    for match in RULE_RE.finditer(css):
+        if match[1].strip() == ":root":
+            tokens.update((k, v) for k, v in declarations(match[2]) if k.startswith("--"))
+    return tokens
+
+
 def _shadow_has_blur(expr: str) -> bool:
     val = expr.strip().lower()
     if val in ("none", "inherit", "initial", "unset"):
@@ -65,6 +115,7 @@ def run_all(root: Path = ROOT) -> list[str]:
     if ":focus-visible" not in style:
         errors.append("style.css missing :focus-visible")
 
+    base = root_tokens(style)
     for css in sorted(root.glob("*.css")):
         clean = re.sub(r"/\*.*?\*/", "", css.read_text(encoding="utf-8"), flags=re.DOTALL)
         for m in BOX_SHADOW_RE.finditer(clean):
@@ -73,11 +124,11 @@ def run_all(root: Path = ROOT) -> list[str]:
         for m in TEXT_SHADOW_RE.finditer(clean):
             if m.group(1).strip().lower() not in ("none", "inherit", "initial", "unset"):
                 errors.append(f"{css.name}: decorative text-shadow ({m.group(0)})")
+        sheet = root_tokens(clean)
         for rule in RULE_RE.finditer(clean):
             sel, body = rule.group(1).strip(), rule.group(2)
-            if re.search(r"(?:^|;)\s*color\s*:\s*(?:#d6eb83|var\(--zz-lime\))\b", body, re.I):
-                if not re.search(r"background(?:-color)?\s*:\s*(?:#142f2d|#0f1716|var\(--zz-pine\)|var\(--zz-obsidian\))", body, re.I):
-                    errors.append(f"{css.name}: light-surface lime ink forbidden in '{sel}'")
+            for error in check_contract(sel, body, {**base, **sheet}):
+                errors.append(f"{css.name}: {error} in '{sel}'")
     return errors
 
 
