@@ -1,0 +1,11 @@
+# MtimeScope (zaki-zzz Independent Research Workbench)
+
+> Local-first forensic file timestamp swimlane, embedded metadata drift detector, and LocalSend Protocol v2 metadata fidelity workbench.
+
+## Contracts & Entrypoints
+- [DESIGN.md](DESIGN.md): 5-layer instrument design contract (`--zz-*` WCAG 2.1 + APCA tokens, ISA-101 visual silence, Swiss 1px hairline zero-blur-shadow hierarchy, native CJK typography, zero-asset Web Audio etiquette).
+- [README.md](README.md) & [README.zh-CN.md](README.zh-CN.md): Bilingual architecture, protocol v2 field checks, and CLI usage.
+- `mtime_core.js`: Universal browser/Node binary parser for SHA-256, ZIP (`DOS` + `0x5455` UT + `0x000a` NTFS), TAR (`USTAR` + `PAX`), JPEG (`EXIF` IFD), PNG (`tIME`), PDF (`/CreationDate`, `/ModDate`), LocalSend Protocol v2 `prepare-upload` payloads, anomaly classification, and self-verifying single-HTML export.
+- `index.html`, `style.css`, `app.js`: Offline 4-swimlane forensic timeline, lens zoom, LocalSend v2 payload inspector, bilingual toggle, and procedural Web Audio tactile synth.
+- `mtimescope.py`: Python 3 standard-library CLI for nanosecond `st_mtime_ns` directory/archive auditing, `compare <src> <dst>` transfer fidelity verification, LocalSend v2 payload validation, and self-verifying single-HTML dossier generation.
+- `design_gate.py`: Deterministic CI gate enforcing the `DESIGN.md` contract.

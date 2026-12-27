@@ -1,0 +1,53 @@
+"use strict";
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const {pathToFileURL} = require("node:url");
+const {chromium} = require("playwright-core");
+
+async function main() {
+  const browser = await chromium.launch({channel: process.env.BROWSER_CHANNEL || undefined});
+  try {
+    const ctx = await browser.newContext({offline: true, viewport: {width: 1280, height: 840}});
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.stack || e.message));
+    page.on("request", r => { if (/^https?:/.test(r.url())) errors.push("unexpected network: " + r.url()); });
+
+    await page.goto(pathToFileURL(path.join(__dirname, "index.html")).href);
+    await page.evaluate(() => document.fonts.ready);
+
+    assert.equal(await page.innerText("#mTotal"), "4");
+    assert.equal(await page.innerText("#mPreserved"), "1");
+    assert.ok((await page.locator("#swimlaneSvg circle, #swimlaneSvg rect, #swimlaneSvg polygon").count()) >= 8);
+
+    // Filter FAULT
+    await page.click('.filterBtn[data-filter="FAULT"]');
+    assert.equal(await page.locator("#recordRows tr").count(), 1);
+    await page.click('.filterBtn[data-filter="ALL"]');
+    assert.equal(await page.locator("#recordRows tr").count(), 4);
+
+    // Switch language & Web Audio toggle
+    await page.click("#soundToggle");
+    assert.equal(await page.getAttribute("#soundToggle", "aria-pressed"), "true");
+    await page.click("#langToggle");
+    assert.equal(await page.innerText("#soundToggle"), "Sound: On");
+
+    // LocalSend Protocol v2 tab -> send to timeline
+    await page.click("#tabProtocol");
+    assert.match(await page.innerText("#protoResult"), /1\/2 file\(s\) preserve original mtime/);
+    await page.click("#protoToTimeline");
+    assert.equal(await page.innerText("#mTotal"), "2");
+
+    // Check responsive 390px zero horizontal overflow
+    await page.setViewportSize({width: 390, height: 820});
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    assert.ok(overflow <= 1, `Horizontal overflow at 390px: ${overflow}`);
+
+    assert.deepEqual(errors, []);
+    console.log("MtimeScope offline browser smoke checks OK (1280px & 390px, 0 network requests)");
+  } finally {
+    await browser.close();
+  }
+}
+
+main().catch(e => { console.error(e); process.exitCode = 1; });

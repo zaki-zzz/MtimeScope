@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MtimeScope · 文件多时间戳法证时间线与 LocalSend 协议核查台</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="wrap headBar">
+    <b>MtimeScope · 时间戳保真与多源裂变核查台</b>
+    <span class="headTools">
+      <button id="soundToggle" type="button" aria-pressed="false">音效: 关</button>
+      <button id="langToggle" type="button" aria-pressed="false">English</button>
+    </span>
+  </div>
+</header>
+<main class="wrap">
+  <nav id="modeNav" aria-label="工作台视图">
+    <button id="tabFiles" type="button" class="on" aria-pressed="true">本地文件与归档多泳道时间线</button>
+    <button id="tabProtocol" type="button" aria-pressed="false">LocalSend Protocol v2 元数据审计</button>
+  </nav>
+
+  <section id="filesPanel">
+    <div class="intro">
+      <h1 id="mainTitle">文件多时间戳裂变与元数据漂移核查</h1>
+      <p id="mainLead">拖入本机照片、PDF、ZIP/TAR 归档或任意文件，零上传对比外层文件系统 mtime 与内嵌 EXIF、PDF、ZIP 0x5455/DOS 时间戳，定位网页传输抹除或时区量化漂移。</p>
+    </div>
+
+    <div class="dropZone" id="dropZone" tabindex="0" role="region" aria-label="本地文件拖放区">
+      <div class="row">
+        <button id="pickFiles" type="button" class="go">选择本机文件或归档</button>
+        <input id="fileInput" type="file" multiple hidden>
+        <button id="loadSample" type="button">加载传输失真法证样本 (#3991)</button>
+        <button id="clearAll" type="button">清空记录</button>
+        <button id="exportHtml" type="button" disabled>导出自验证单 HTML 凭据 ↓</button>
+        <button id="exportJson" type="button" disabled>导出 SHA-256 JSON ↓</button>
+      </div>
+      <p class="caption" id="privacyNote">纯浏览器字节级解析（EXIF / PNG tIME / PDF / ZIP 0x5455 &amp; NTFS / TAR PAX），0 字节离开本机。</p>
+    </div>
+
+    <div class="metrics" id="summaryMetrics">
+      <div><b id="mTotal">0</b><span id="lTotal">已核查对象</span></div>
+      <div><b id="mStamps">0</b><span id="lStamps">裂变时间戳事件</span></div>
+      <div><b id="mPreserved">0</b><span id="lPreserved">精确保真 (PRESERVED)</span></div>
+      <div><b id="mFaults">0</b><span id="lFaults">漂移或抹除告警</span></div>
+    </div>
+
+    <div class="filterBar row">
+      <span class="caption" id="filterLabel">状态筛选：</span>
+      <button type="button" class="filterBtn on" data-filter="ALL" aria-pressed="true">全部</button>
+      <button type="button" class="filterBtn" data-filter="FAULT" aria-pressed="false">严重抹除 / 异常 (FAULT)</button>
+      <button type="button" class="filterBtn" data-filter="WARN" aria-pressed="false">时区 / 2s 量化 (WARN)</button>
+      <button type="button" class="filterBtn" data-filter="PRESERVED" aria-pressed="false">完整保真 (PRESERVED)</button>
+    </div>
+
+    <section class="panel" aria-labelledby="swimlaneHeading">
+      <div class="between">
+        <h2 id="swimlaneHeading">四泳道时间轴与跨层漂移向量</h2>
+        <span class="caption" id="rangeReadout">等待载入样本或本机文件</span>
+      </div>
+      <div id="swimlaneWrap">
+        <svg id="swimlaneSvg" viewBox="0 0 960 236" role="img" aria-label="四泳道多时间戳法证对比图"></svg>
+      </div>
+      <div class="legend row">
+        <span><i class="dot ok"></i> <em id="legOk">PRESERVED (一致)</em></span>
+        <span><i class="dot warn"></i> <em id="legWarn">WARN (DOS 2s 舍入 / 时区偏移)</em></span>
+        <span><i class="dot fault"></i> <em id="legFault">FAULT (外层 mtime 被覆盖 / 未来或纪元零值)</em></span>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="tableHeading">
+      <div class="between">
+        <h2 id="tableHeading">逐文件多源时间戳裂变明细</h2>
+        <span class="caption" id="activeFocus">点击任意行可在上方泳道高亮该文件的跨层漂移轨迹</span>
+      </div>
+      <div class="tableScroll">
+        <table>
+          <thead>
+            <tr>
+              <th id="thName">对象 / 字节数</th>
+              <th id="thStatus">判定</th>
+              <th id="thStamps">多源时间戳 (UTC)</th>
+              <th id="thDrift">漂移诊断与跨度</th>
+              <th id="thHash">SHA-256 / 校验摘要</th>
+            </tr>
+          </thead>
+          <tbody id="recordRows"></tbody>
+        </table>
+      </div>
+    </section>
+  </section>
+
+  <section id="protocolPanel" hidden>
+    <div class="intro">
+      <h1 id="protoTitle">LocalSend Protocol v2 元数据保真审计</h1>
+      <p id="protoLead">粘贴或加载 `/api/localsend/v2/prepare-upload` 请求 JSON，核验每个文件条目是否携带 RFC3339 `modified` / `accessed` 字段，防止网页端或跨端接收时将原始修改时间重置为当前传输时间。</p>
+    </div>
+    <div class="row">
+      <button id="protoSamplePatched" type="button" class="go">载入 PR #3991 保真报文对比样本</button>
+      <button id="protoRun" type="button">核验当前 JSON 报文</button>
+      <button id="protoToTimeline" type="button">送入四泳道时间线查看</button>
+    </div>
+    <label for="protoInput" id="protoLabel">prepare-upload 请求体 JSON（仅在本机内存解析）</label>
+    <textarea id="protoInput" rows="10" spellcheck="false"></textarea>
+    <div id="protoResult" class="panel" role="status"></div>
+  </section>
+</main>
+<footer class="wrap">
+  <a href="DESIGN.md" target="_blank" rel="noreferrer">DESIGN.md 契约</a>
+  <a href="README.md" target="_blank" rel="noreferrer">英文文档</a>
+  <a href="README.zh-CN.md" target="_blank" rel="noreferrer">中文说明</a>
+  <span>MtimeScope · zaki-zzz Local-First Research Lab</span>
+</footer>
+<script src="mtime_core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
