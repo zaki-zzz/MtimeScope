@@ -19,6 +19,6 @@ jobs:
       - run: python -B design_gate.py
       - run: python -B -m unittest discover -v
       - run: node --test mtime_core_checks.cjs
-      - run: npm install --ignore-scripts --no-save --no-package-lock playwright-core@1.52.0
+      - run: npm install --ignore-scripts --no-save --no-package-lock playwright-core@1.66.1
       - run: npx --no-install playwright-core install --with-deps chromium
       - run: node browser_smoke.cjs
