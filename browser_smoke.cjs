@@ -52,6 +52,14 @@ async function main() {
     assert.equal(await second.evaluate(el => el === document.activeElement), true);
     assert.equal(await page.locator("#recordRows tr").count(), 4);
     assert.ok(await page.locator("#swimlaneWrap").evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    await page.setViewportSize({width: 320, height: 844});
+    const [add, html, json, clear] = await Promise.all(
+      ["#pickFiles", "#exportHtml", "#exportJson", "#clearAll"].map(id => page.locator(id).boundingBox())
+    );
+    assert.ok([add, html, json, clear].every(r => r.height >= 44 && r.width >= 44));
+    assert.ok(add.y < html.y && html.y === json.y && json.y === clear.y);
+    assert.ok(clear.x > json.x + json.width);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.click("#clearAll");
     assert.equal(await page.innerText("#sourceNote"), "");
     assert.ok(await page.isDisabled("#exportHtml"));

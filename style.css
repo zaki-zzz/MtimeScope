@@ -1,4 +1,5 @@
 :root{--zz-bg-stone:#f6f7f4;--zz-surface:#ffffff;--zz-surface-muted:#edf1ed;--zz-pine:#142f2d;--zz-obsidian:#0f1716;--zz-ink:#142825;--zz-ink-muted:#4b5e58;--zz-lime:#d6eb83;--zz-lime-edge:#99b743;--zz-lime-hover:#cbe36d;--zz-accent-ink:#155e4b;--zz-forest-ink:#2d6a4f;--zz-warn-ink:#7d4d0b;--zz-fault-ink:#932d09;--zz-border:#cdd7d0;--zz-border-strong:#9db0a5;--zz-focus:#0052a6;--zz-mono:"JetBrains Mono","IBM Plex Mono",Consolas,ui-monospace,monospace;--radius-sm:6px;--radius-md:8px;--radius-lg:12px}
+:root{--zz-space-label:4px;--zz-space-control:8px;--zz-space-row:12px;--zz-target:44px;}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--zz-bg-stone);color:var(--zz-ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;text-autospace:normal;text-spacing-trim:space-first}
@@ -79,13 +80,10 @@ footer span{margin-left:auto}
 #sourceNote{color:var(--zz-accent-ink)}
 #mFaults:not([data-empty]){color:var(--zz-fault-ink)}
 @media(max-width:720px){
-  .actions{gap:6px}
   .actions button,.filterBar button{padding-inline:9px;font-size:13px}
-  #modeNav{margin-bottom:11px;padding-bottom:7px}
   #modeNav button{padding-inline:8px}
   .exports{margin-left:0}
   #clearAll{margin-left:auto}
-  .filterBar{gap:4px}
   #filterLabel{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
   #rangeReadout{overflow-wrap:anywhere;font-size:12px}
 }
@@ -101,11 +99,26 @@ main button,main input,main select{min-height:36px}
   .headBar{gap:5px}
   .headBar b{font-size:15px}
   .headTools{gap:4px}
-  #langToggle,#soundToggle{font-size:12px;padding:5px 7px;min-height:34px}
+  #langToggle,#soundToggle{font-size:12px;padding:5px 7px}
   main{padding-top:12px}
   .intro p{font-size:14px;line-height:1.5;margin:4px 0 10px}
-  .metrics{margin:10px 0;gap:6px}
-  .metrics div{padding:7px 10px}
+  .metrics div{padding-inline:10px}
   .metrics b{font-size:20px}
+}
+@media(max-width:740px), (pointer:coarse){
+  #langToggle,#soundToggle,#modeNav button,.actions button,.filterBar button{min-width:var(--zz-target);min-height:var(--zz-target)}
+  .headBar{padding-block:var(--zz-space-label)}
+  .metrics{margin-block:var(--zz-space-control);gap:var(--zz-space-control)}
+  .metrics div{padding-block:var(--zz-space-label)}
+  #modeNav{padding-bottom:var(--zz-space-label);margin-bottom:var(--zz-space-control)}
+  .dropZone{padding:var(--zz-space-control) var(--zz-space-row)}
+  .actions,.exports,.filterBar{gap:var(--zz-space-control)}
+  .filterBar{margin-block:var(--zz-space-control)}
+  .filterBar button{padding-inline:6px}
+}
+@media(max-width:380px){
+  #clearAll,.exports button{padding-inline:var(--zz-space-label)}
+  .actions,.exports{gap:6px}
+  #rangeReadout{text-wrap:balance}
 }
 @media(prefers-reduced-motion:reduce){button{transition:none}}

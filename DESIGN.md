@@ -3,6 +3,10 @@ schema: zaki-zzz/design-md@1
 system: zaki-zzz-instrument-v1
 posture: local-first-forensic-timestamp-workbench
 tokens:
+  --zz-space-label: "4px"
+  --zz-space-control: "8px"
+  --zz-space-row: "12px"
+  --zz-target: "44px"
   --zz-bg-stone: "#f6f7f4"
   --zz-surface: "#ffffff"
   --zz-surface-muted: "#edf1ed"
@@ -53,3 +57,7 @@ omitted:
 - **HARD BAN**: Never use `#d6eb83` as foreground ink on `#ffffff` (`1.31:1`) or `#f6f7f4` (`1.22:1`).
 - **Polarity-Inverted Focus**: Light surfaces pair `#d6eb83` fill with `#142f2d` ink (`10.90:1` AAA, Lc `83.3`); dark surfaces (`#142f2d` / `#0f1716`) allow `#d6eb83` foreground signal (`10.90:1–13.92:1` AAA).
 - **Color Redundancy**: Every anomaly badge pairs color with an explicit text code (`CLOBBERED`, `DOS_2S`, `TZ_SKEW`, `FUTURE`, `OK`) and geometric marker shape.
+
+## 3. Touch layout
+
+On narrow screens and coarse pointers, give key controls at least 44 × 44 CSS pixels. Keep labels and their readouts close together, with 8px between related actions. At 320px, keep Clear separate from the export buttons without adding a third row for the English sample. Preserve button order for keyboard users.
