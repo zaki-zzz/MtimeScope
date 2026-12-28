@@ -1,12 +1,14 @@
 # MtimeScope
 
-[简体中文](README.zh-CN.md) · **Live Workbench**: [zaki-zzz.github.io/MtimeScope](https://zaki-zzz.github.io/MtimeScope/?en) · [Design Contract](DESIGN.md)
+**Compare file modification times with the dates stored in photos, PDFs and archives.**
 
-**Zero-backend forensic file timestamp swimlane, embedded metadata drift detector, and LocalSend Protocol v2 metadata fidelity workbench.**
+**[Compare four sample files](https://zaki-zzz.github.io/MtimeScope/?en)** · [简体中文](README.zh-CN.md) · [Design notes](DESIGN.md)
 
-When files cross browser upload forms, ZIP/TAR archivers, messaging apps, or unpatched LAN web links, the outer filesystem `mtime` is silently overwritten with the transfer clock while embedded headers still hold the original creation instant. Born directly out of upstream protocol work ([`localsend/localsend#3991`](https://github.com/localsend/localsend/pull/3991) — preserving modification times across Web link uploads), **MtimeScope** splits a single file or archive into a **4-swimlane UTC forensic timeline** entirely inside your browser (`0` bytes uploaded) or via a zero-dependency Python 3 standard-library CLI.
+The four built-in examples include a JPEG whose timestamps differ by **225.2 days**. Select **Faults** to isolate it. Clear the examples before adding your own files. Processing stays in your browser.
 
-![MtimeScope Workbench](preview.png)
+[![File and embedded times for the synthetic JPEG, with the gap marked below](preview.png)](https://zaki-zzz.github.io/MtimeScope/?en)
+
+Related protocol work · [LocalSend #3991](https://github.com/localsend/localsend/pull/3991)
 
 ---
 
@@ -25,9 +27,9 @@ When files cross browser upload forms, ZIP/TAR archivers, messaging apps, or unp
 
 ### 1. Zero-Install Browser Workbench
 Open [`index.html`](index.html) directly from disk (`file:///...`) or visit **[zaki-zzz.github.io/MtimeScope](https://zaki-zzz.github.io/MtimeScope/?en)**:
-- Click **Load transfer-drift sample (#3991)** to inspect a synthesized 4-artifact incident bundle (unpatched JPEG web upload, PR `#3991`-preserved PNG, DOS-rounded PDF, and UTC+8 vs `0x5455` ZIP).
-- Switch to **LocalSend Protocol v2 Metadata Audit** to validate `/api/localsend/v2/prepare-upload` JSON payloads before or during integration testing.
-- Click **Export self-verifying HTML ↓** to package findings and SHA-256 digests into one offline HTML file.
+- Click **Reset to sample** to inspect a synthesized 4-artifact incident bundle (unpatched JPEG web upload, PR `#3991`-preserved PNG, DOS-rounded PDF, and UTC+8 vs `0x5455` ZIP).
+- Switch to **LocalSend v2** to validate `/api/localsend/v2/prepare-upload` JSON payloads before or during integration testing.
+- Click **Export HTML** to package findings and SHA-256 digests into one offline HTML file.
 
 ### 2. Python 3 Standard-Library CLI (`mtimescope.py`)
 Requires only Python 3.11+ (zero `pip` packages):

@@ -3,6 +3,7 @@
   const $ = id => document.getElementById(id);
   const core = globalThis.MtimeCore;
   let records = [];
+  const samples = new WeakSet();
   let activeFilter = "ALL";
   let selectedIdx = 0;
   let lang = "zh";
@@ -54,28 +55,28 @@
 
   const COPY = {
     zh: {
-      brand: "MtimeScope · 时间戳保真与多源裂变核查台",
-      tabFiles: "本地文件与归档多泳道时间线",
-      tabProto: "LocalSend Protocol v2 元数据审计",
-      mainTitle: "文件多时间戳裂变与元数据漂移核查",
-      mainLead: "拖入本机照片、PDF、ZIP/TAR 归档或任意文件，零上传对比外层文件系统 mtime 与内嵌 EXIF、PDF、ZIP 0x5455/DOS 时间戳，定位网页传输抹除或时区量化漂移。",
-      pickFiles: "选择本机文件或归档",
-      loadSample: "加载传输失真法证样本 (#3991)",
-      clearAll: "清空记录",
-      exportHtml: "导出自验证单 HTML 凭据 ↓",
-      exportJson: "导出 SHA-256 JSON ↓",
-      privacyNote: "纯浏览器字节级解析（EXIF / PNG tIME / PDF / ZIP 0x5455 & NTFS / TAR PAX），0 字节离开本机。",
-      lTotal: "已核查对象",
-      lStamps: "裂变时间戳事件",
-      lPreserved: "精确保真 (PRESERVED)",
-      lFaults: "漂移或抹除告警",
-      filterLabel: "状态筛选：",
+      brand: "MtimeScope",
+      tabFiles: "文件时间线",
+      tabProto: "LocalSend v2 核对",
+      mainTitle: "文件时间为什么对不上？",
+      mainLead: "拖入照片、PDF 或压缩包，对比文件修改时间和内部记录的时间。",
+      pickFiles: "添加文件",
+      loadSample: "重置为示例",
+      clearAll: "清空",
+      exportHtml: "导出 HTML",
+      exportJson: "导出 JSON",
+      privacyNote: "文件只在本机解析。",
+      lTotal: "检查对象",
+      lStamps: "时间记录",
+      lPreserved: "时间一致",
+      lFaults: "需要复核",
+      filterLabel: "筛选",
       fAll: "全部",
-      fFault: "严重抹除 / 异常 (FAULT)",
-      fWarn: "时区 / 2s 量化 (WARN)",
-      fOk: "完整保真 (PRESERVED)",
-      swimlaneHeading: "四泳道时间轴与跨层漂移向量",
-      tableHeading: "逐文件多源时间戳裂变明细",
+      fFault: "异常",
+      fWarn: "警告",
+      fOk: "一致",
+      swimlaneHeading: "时间差异 · UTC",
+      tableHeading: "逐项核对时间",
       activeFocus: "点击任意行可在上方泳道高亮该文件的跨层漂移轨迹",
       thName: "对象 / 字节数",
       thStatus: "判定",
@@ -94,28 +95,28 @@
       lanes: ["01 外层 FS / 传输", "02 归档头 (ZIP/TAR)", "03 内嵌媒体 / 文档", "04 漂移向量 (Δ)"]
     },
     en: {
-      brand: "MtimeScope · Forensic Timestamp & Metadata Workbench",
-      tabFiles: "Multi-Swimlane Timestamp Timeline",
-      tabProto: "LocalSend Protocol v2 Metadata Audit",
-      mainTitle: "Multi-Timestamp Fission & Metadata Drift Audit",
-      mainLead: "Drop local photos, PDFs, ZIP/TAR archives, or files offline to compare outer filesystem mtime against embedded EXIF, PDF, and ZIP 0x5455/DOS timestamps.",
-      pickFiles: "Open local files or archives",
-      loadSample: "Load transfer-drift sample (#3991)",
+      brand: "MtimeScope",
+      tabFiles: "File timeline",
+      tabProto: "LocalSend v2",
+      mainTitle: "Do the file timestamps match?",
+      mainLead: "Drop a photo, PDF or archive to compare its modification time with the dates recorded inside.",
+      pickFiles: "Add files",
+      loadSample: "Reset to sample",
       clearAll: "Clear",
-      exportHtml: "Export self-verifying HTML ↓",
-      exportJson: "Export SHA-256 JSON ↓",
-      privacyNote: "100% in-browser binary header parsing (EXIF / PNG tIME / PDF / ZIP 0x5455 & NTFS / TAR PAX). Zero bytes uploaded.",
-      lTotal: "Artifacts inspected",
-      lStamps: "Fissioned timestamps",
-      lPreserved: "Exact preservation",
-      lFaults: "Drift / clobber alerts",
-      filterLabel: "Filter:",
+      exportHtml: "Export HTML",
+      exportJson: "Export JSON",
+      privacyNote: "Files stay on this device.",
+      lTotal: "Items checked",
+      lStamps: "Timestamps",
+      lPreserved: "Exact matches",
+      lFaults: "Needs review",
+      filterLabel: "Filter",
       fAll: "All",
-      fFault: "Clobbered / Fault (FAULT)",
-      fWarn: "TZ / 2s Rounding (WARN)",
-      fOk: "Preserved (PRESERVED)",
-      swimlaneHeading: "4-Swimlane Timeline & Cross-Layer Drift Vectors",
-      tableHeading: "Per-Artifact Timestamp Fission Ledger",
+      fFault: "Faults",
+      fWarn: "Warnings",
+      fOk: "Matches",
+      swimlaneHeading: "Time differences · UTC",
+      tableHeading: "Timestamps by item",
       activeFocus: "Select any row below to highlight its cross-layer drift trajectory",
       thName: "Artifact / Size",
       thStatus: "Status",
@@ -138,13 +139,16 @@
   function applyLang() {
     const c = COPY[lang];
     document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
-    document.querySelector(".headBar b").textContent = c.brand;
+    document.title = c.brand + " · " + c.mainTitle;
     $("langToggle").textContent = lang === "en" ? "中文" : "English";
     $("langToggle").setAttribute("aria-pressed", String(lang === "en"));
     $("soundToggle").textContent = lang === "en"
       ? (soundOn ? "Sound: On" : "Sound: Off")
       : (soundOn ? "音效: 开" : "音效: 关");
     $("soundToggle").setAttribute("aria-pressed", String(soundOn));
+    $("swimlaneSvg").setAttribute("aria-label", c.swimlaneHeading);
+    $("modeNav").setAttribute("aria-label", lang === "en" ? "View" : "视图");
+    $("dropZone").setAttribute("aria-label", c.pickFiles);
     $("tabFiles").textContent = c.tabFiles;
     $("tabProtocol").textContent = c.tabProto;
     $("mainTitle").textContent = c.mainTitle;
@@ -192,6 +196,11 @@
     const totalStamps = records.reduce((acc, r) => acc + r.stamps.length, 0);
     const preserved = records.filter(r => r.status === "PRESERVED").length;
     const alerts = records.length - preserved;
+    const count = records.filter(rec => samples.has(rec)).length;
+    $("sourceNote").textContent = !count ? "" : lang === "en"
+      ? count + " sample items included." : "含 " + count + " 条示例记录。";
+    $("mFaults").toggleAttribute("data-empty", !alerts);
+    $("clearAll").disabled = records.length === 0;
     $("mTotal").textContent = String(records.length);
     $("mStamps").textContent = String(totalStamps);
     $("mPreserved").textContent = String(preserved);
@@ -216,9 +225,13 @@
       return n;
     };
 
-    const W = 960, H = 236, L = 175, R = 936;
+    const W = Math.max(270, Math.min(960, svg.clientWidth)), H = 236;
+    const compact = W < 600, L = compact ? 84 : 175, R = W - 18;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
     const laneY = [46, 98, 150, 200];
-    const laneLabels = COPY[lang].lanes;
+    const laneLabels = !compact ? COPY[lang].lanes : lang === "en"
+      ? ["File", "Archive", "Embedded", "Gap"]
+      : ["文件", "归档", "内嵌", "时间差"];
 
     // Background grid & lane hairlines (Swiss 1px hierarchy)
     svg.append(el("rect", {x: 0, y: 0, width: W, height: H, fill: "#f6f7f4"}));
@@ -231,7 +244,7 @@
     if (!allStamps.length) {
       $("rangeReadout").textContent = lang === "en" ? "No timestamp events loaded" : "暂无时间戳事件";
       svg.append(el("text", {x: (L + R) / 2, y: 122, "text-anchor": "middle", fill: "#4b5e58", "font-size": 13},
-        lang === "en" ? "Drop files or load sample #3991 to plot multi-swimlane timestamps" : "拖入文件或点击「加载传输失真法证样本 (#3991)」绘制四泳道图谱"));
+        lang === "en" ? "No matching timestamps" : "暂无匹配时间"));
       return;
     }
 
@@ -245,12 +258,12 @@
     $("rangeReadout").textContent = `${new Date(minMs).toISOString().slice(0, 19)}Z → ${new Date(maxMs).toISOString().slice(0, 19)}Z`;
 
     // 4 vertical axis ticks
-    for (let t = 0; t <= 3; t++) {
+    for (let t = 0; t <= 3; t += compact ? 3 : 1) {
       const ms = minMs + ((maxMs - minMs) * t) / 3;
       const x = xOf(ms);
       svg.append(el("line", {x1: x, y1: 18, x2: x, y2: 214, stroke: "#dfe6e1", "stroke-width": 1}));
       svg.append(el("text", {x, y: 14, "text-anchor": t === 0 ? "start" : t === 3 ? "end" : "middle", fill: "#4b5e58", "font-size": 10.5},
-        new Date(ms).toISOString().slice(0, 16).replace("T", " ")));
+        new Date(ms).toISOString().slice(0, compact ? 10 : 16).replace("T", " ")));
     }
 
     const colorOf = status => status === "FAULT" ? "#932d09" : status === "WARN" ? "#c57b14" : "#155e4b";
@@ -314,11 +327,23 @@
     vis.forEach((rec, idx) => {
       const tr = document.createElement("tr");
       if (idx === selectedIdx) tr.className = "selected";
-      tr.onclick = () => { selectedIdx = idx; playTone("tick"); renderAll(); };
+      tr.onclick = () => {
+        selectedIdx = idx;
+        playTone("tick");
+        renderSwimlanes(vis);
+        Array.from(tb.rows).forEach((row, pos) => {
+          row.classList.toggle("selected", pos === idx);
+          row.querySelector(".recordName").setAttribute("aria-pressed", String(pos === idx));
+        });
+      };
 
       const tdName = document.createElement("td");
-      const b = document.createElement("strong");
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "recordName";
+      b.setAttribute("aria-pressed", String(idx === selectedIdx));
       b.textContent = rec.name;
+      if (samples.has(rec)) b.append(lang === "en" ? " (sample)" : "（示例）");
       const sub = document.createElement("div");
       sub.className = "caption";
       sub.textContent = `${rec.kind.toUpperCase()} · ${rec.size.toLocaleString()} B`;
@@ -386,6 +411,7 @@
     const fixedNow = Date.UTC(2026, 11, 27, 1, 0, 0);
     for (const item of core.buildSampleFixtures()) {
       const extracted = await core.inspectBytes(item.name, item.bytes, item.lastModified, fixedNow);
+      extracted.forEach(record => samples.add(record));
       records.push(...extracted);
     }
     selectedIdx = 0;
@@ -519,6 +545,9 @@
   };
 
   $("protoInput").value = JSON.stringify(SAMPLE_V2, null, 2);
+  new ResizeObserver(() => {
+    if ($("swimlaneSvg").clientWidth) renderSwimlanes(filteredRecords());
+  }).observe($("swimlaneWrap"));
   if (location.search.includes("en")) lang = "en";
   applyLang();
   loadSampleBundle();

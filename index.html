@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MtimeScope · 文件多时间戳法证时间线与 LocalSend 协议核查台</title>
+<title>MtimeScope · 文件时间为什么对不上？</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
   <div class="wrap headBar">
-    <b>MtimeScope · 时间戳保真与多源裂变核查台</b>
+    <div class="identity"><svg width="26" height="24" viewBox="0 0 26 24" aria-hidden="true"><path d="M1 5h24M1 12h24M1 19h24" stroke="#b0cfc6" stroke-width="2"/><path fill="#d6eb83" d="M4 2h6v6H4zM16 9h6v6h-6zM9 16h6v6H9z"/></svg><b>MtimeScope</b></div>
     <span class="headTools">
       <button id="soundToggle" type="button" aria-pressed="false">音效: 关</button>
       <button id="langToggle" type="button" aria-pressed="false">English</button>
@@ -18,46 +18,48 @@
 </header>
 <main class="wrap">
   <nav id="modeNav" aria-label="工作台视图">
-    <button id="tabFiles" type="button" class="on" aria-pressed="true">本地文件与归档多泳道时间线</button>
-    <button id="tabProtocol" type="button" aria-pressed="false">LocalSend Protocol v2 元数据审计</button>
+    <button id="tabFiles" type="button" class="on" aria-pressed="true">文件时间线</button>
+    <button id="tabProtocol" type="button" aria-pressed="false">LocalSend v2 核对</button>
   </nav>
 
   <section id="filesPanel">
     <div class="intro">
-      <h1 id="mainTitle">文件多时间戳裂变与元数据漂移核查</h1>
-      <p id="mainLead">拖入本机照片、PDF、ZIP/TAR 归档或任意文件，零上传对比外层文件系统 mtime 与内嵌 EXIF、PDF、ZIP 0x5455/DOS 时间戳，定位网页传输抹除或时区量化漂移。</p>
+      <h1 id="mainTitle">文件时间为什么对不上？</h1>
+      <p id="mainLead">拖入照片、PDF 或压缩包，对比文件修改时间和内部记录的时间。</p>
     </div>
 
     <div class="dropZone" id="dropZone" tabindex="0" role="region" aria-label="本地文件拖放区">
-      <div class="row">
-        <button id="pickFiles" type="button" class="go">选择本机文件或归档</button>
+      <div class="row actions">
+        <button id="pickFiles" type="button" class="go">添加文件</button>
         <input id="fileInput" type="file" multiple hidden>
-        <button id="loadSample" type="button">加载传输失真法证样本 (#3991)</button>
-        <button id="clearAll" type="button">清空记录</button>
-        <button id="exportHtml" type="button" disabled>导出自验证单 HTML 凭据 ↓</button>
-        <button id="exportJson" type="button" disabled>导出 SHA-256 JSON ↓</button>
+        <button id="loadSample" type="button">重置为示例</button>
+        <div class="row exports">
+          <button id="exportHtml" type="button" disabled>导出 HTML</button>
+          <button id="exportJson" type="button" disabled>导出 JSON</button>
+        </div>
+        <button id="clearAll" type="button">清空</button>
       </div>
-      <p class="caption" id="privacyNote">纯浏览器字节级解析（EXIF / PNG tIME / PDF / ZIP 0x5455 &amp; NTFS / TAR PAX），0 字节离开本机。</p>
+      <p class="caption"><strong id="sourceNote" role="status"></strong> <span id="privacyNote">文件只在本机解析。</span></p>
     </div>
 
     <div class="metrics" id="summaryMetrics">
-      <div><b id="mTotal">0</b><span id="lTotal">已核查对象</span></div>
-      <div><b id="mStamps">0</b><span id="lStamps">裂变时间戳事件</span></div>
-      <div><b id="mPreserved">0</b><span id="lPreserved">精确保真 (PRESERVED)</span></div>
-      <div><b id="mFaults">0</b><span id="lFaults">漂移或抹除告警</span></div>
+      <div><b id="mTotal">0</b><span id="lTotal">检查对象</span></div>
+      <div><b id="mStamps">0</b><span id="lStamps">时间记录</span></div>
+      <div><b id="mPreserved">0</b><span id="lPreserved">时间一致</span></div>
+      <div><b id="mFaults">0</b><span id="lFaults">需要复核</span></div>
     </div>
 
     <div class="filterBar row">
-      <span class="caption" id="filterLabel">状态筛选：</span>
+      <span class="caption" id="filterLabel">筛选</span>
       <button type="button" class="filterBtn on" data-filter="ALL" aria-pressed="true">全部</button>
-      <button type="button" class="filterBtn" data-filter="FAULT" aria-pressed="false">严重抹除 / 异常 (FAULT)</button>
-      <button type="button" class="filterBtn" data-filter="WARN" aria-pressed="false">时区 / 2s 量化 (WARN)</button>
-      <button type="button" class="filterBtn" data-filter="PRESERVED" aria-pressed="false">完整保真 (PRESERVED)</button>
+      <button type="button" class="filterBtn" data-filter="FAULT" aria-pressed="false">异常</button>
+      <button type="button" class="filterBtn" data-filter="WARN" aria-pressed="false">警告</button>
+      <button type="button" class="filterBtn" data-filter="PRESERVED" aria-pressed="false">一致</button>
     </div>
 
     <section class="panel" aria-labelledby="swimlaneHeading">
       <div class="between">
-        <h2 id="swimlaneHeading">四泳道时间轴与跨层漂移向量</h2>
+        <h2 id="swimlaneHeading">时间差异 · UTC</h2>
         <span class="caption" id="rangeReadout">等待载入样本或本机文件</span>
       </div>
       <div id="swimlaneWrap">
@@ -72,7 +74,7 @@
 
     <section class="panel" aria-labelledby="tableHeading">
       <div class="between">
-        <h2 id="tableHeading">逐文件多源时间戳裂变明细</h2>
+        <h2 id="tableHeading">逐项核对时间</h2>
         <span class="caption" id="activeFocus">点击任意行可在上方泳道高亮该文件的跨层漂移轨迹</span>
       </div>
       <div class="tableScroll">

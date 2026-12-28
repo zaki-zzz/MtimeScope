@@ -43,6 +43,18 @@ async function main() {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     assert.ok(overflow <= 1, `Horizontal overflow at 390px: ${overflow}`);
 
+    assert.equal(await page.innerText("#sourceNote"), "");
+    await page.click("#loadSample");
+    await page.waitForFunction(() => document.querySelector("#sourceNote").textContent.includes("4"));
+    const second = page.locator(".recordName").nth(1);
+    await second.press("Enter");
+    assert.equal(await second.getAttribute("aria-pressed"), "true");
+    assert.equal(await second.evaluate(el => el === document.activeElement), true);
+    assert.equal(await page.locator("#recordRows tr").count(), 4);
+    assert.ok(await page.locator("#swimlaneWrap").evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    await page.click("#clearAll");
+    assert.equal(await page.innerText("#sourceNote"), "");
+    assert.ok(await page.isDisabled("#exportHtml"));
     assert.deepEqual(errors, []);
     console.log("MtimeScope offline browser smoke checks OK (1280px & 390px, 0 network requests)");
   } finally {
