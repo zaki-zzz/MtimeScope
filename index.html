@@ -97,10 +97,10 @@
   <section id="protocolPanel" hidden>
     <div class="intro">
       <h1 id="protoTitle">LocalSend Protocol v2 元数据保真审计</h1>
-      <p id="protoLead">粘贴或加载 `/api/localsend/v2/prepare-upload` 请求 JSON，核验每个文件条目是否携带 RFC3339 `modified` / `accessed` 字段，防止网页端或跨端接收时将原始修改时间重置为当前传输时间。</p>
+      <p id="protoLead">核对 prepare-upload 请求中每个文件的 metadata.modified。要确认落盘时间，还需检查接收端文件。</p>
     </div>
     <div class="row">
-      <button id="protoSamplePatched" type="button" class="go">载入 PR #3991 保真报文对比样本</button>
+      <button id="protoSamplePatched" type="button" class="go">载入有时间和缺少时间的示例</button>
       <button id="protoRun" type="button">核验当前 JSON 报文</button>
       <button id="protoToTimeline" type="button">送入四泳道时间线查看</button>
     </div>

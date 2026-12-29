@@ -8,7 +8,9 @@ The four built-in examples include a JPEG whose timestamps differ by **225.2 day
 
 [![File and embedded times for the synthetic JPEG, with the gap marked below](preview.png)](https://zaki-zzz.github.io/MtimeScope/?en)
 
-Related protocol work · [LocalSend #3991](https://github.com/localsend/localsend/pull/3991)
+Related protocol work · [LocalSend #3991](https://github.com/localsend/localsend/pull/3991) · [Replay the Windows file time test](tests/README.md)
+
+Run `python -IB tests/replay_3991.py` to compare the two web pages. The original preserved **0/12** file times on disk and the patch preserved **12/12**. All 24 files matched their source bytes on this PC.
 
 ---
 
@@ -16,7 +18,7 @@ Related protocol work · [LocalSend #3991](https://github.com/localsend/localsen
 
 | Timestamp Layer | Binary Headers Parsed Locally (`Uint8Array` / Python `stdlib`) | Exposed Failure Modes |
 |---|---|---|
-| **01 Outer FS / Transport** | Browser `File.lastModified` (`ms`), Python `os.stat().st_mtime_ns` (`ns`), LocalSend v2 `modified` (`RFC3339`) | `CLOBBERED_MTIME` when web upload/download resets `mtime` to "now" |
+| **01 Outer FS / Transport** | Browser `File.lastModified` (`ms`), Python `os.stat().st_mtime_ns` (`ns`), LocalSend v2 `metadata.modified` (`RFC3339`) | `CLOBBERED_MTIME` when web upload/download resets `mtime` to "now" |
 | **02 Archive Headers** | **ZIP** MS-DOS Central Directory (`2s` local) vs `0x5455` Extended UTC Timestamp (`1s`) vs `0x000a` NTFS `FILETIME` (`100ns`); **TAR** octal `USTAR` vs sub-second `PAX` | `DOS_2S_ROUNDING` (`±1–2s` odd-second quantization) & `TZ_SKEW` (local-time archive without `0x5455` UTC tag) |
 | **03 Embedded Media & Docs** | **JPEG** `APP1` TIFF `ExifIFD` (`DateTimeOriginal`, `DateTimeDigitized`, `ModifyDate`, `OffsetTimeOriginal`); **PNG** `tIME` & `eXIf`; **PDF** `/CreationDate` & `/ModDate` | Multi-month gap between camera/document creation and outer file timestamp |
 | **04 Self-Verifying Receipt** | Standalone single-file `.html` dossier with `default-src 'none'` CSP and embedded WebCrypto SHA-256 self-verification badge | Remains offline-verifiable years after any hosting server disappears |

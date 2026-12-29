@@ -35,7 +35,7 @@ test("LocalSend v2 validator flags missing modified timestamp and accepts RFC333
     info: {alias: "TestPeer", version: "2.0"},
     files: {
       a: {fileName: "lost.jpg", size: 100},
-      b: {fileName: "kept.jpg", size: 100, modified: "2026-05-14T09:12:08.000Z"}
+      b: {fileName: "kept.jpg", size: 100, metadata: {modified: "2026-05-14T09:12:08.000Z"}}
     }
   });
   assert.equal(res.fileCount, 2);
@@ -51,4 +51,52 @@ test("self-verifying single HTML embeds SHA-256 digest and strict offline CSP", 
   assert.match(html, /default-src 'none'/);
   assert.match(html, /[a-f0-9]{64}/);
   assert.doesNotMatch(html, /https?:\/\//);
+});
+
+test("16 captured v2 requests distinguish both versions in Chrome and Edge", () => {
+  const cases = require("./tests/localsend-3991.json");
+  assert.equal(cases.length, 16);
+  const seen = new Set();
+  const counts = {before: 0, after: 0};
+  const times = {"dated.txt": 1083827290000, "time.bin": 1083827290123, "epoch.bin": 0};
+  for (const {arm, channel, timezone, request, files} of cases) {
+    seen.add([arm, channel, timezone, request].join("/"));
+    const {fileCount, preservedCount, issues, records} = core.validateLocalSendV2({files});
+    assert.equal(fileCount, request);
+    counts[arm] += fileCount;
+    assert.equal(preservedCount, arm === "before" ? 0 : fileCount);
+    assert.equal(issues.length, fileCount - preservedCount);
+    assert.ok(issues.every(issue => issue.code === "MISSING_MTIME_FIELD"));
+    for (const r of records) {
+      const name = r.name.split("/").at(-1);
+      if (arm === "after") {
+        assert.equal(r.stamps[0].ms, times[name]);
+        assert.equal(r.anomalies.length, 0);
+      } else {
+        assert.equal(r.stamps.length, 0);
+      }
+    }
+  }
+  assert.deepEqual(counts, {before: 12, after: 12});
+  assert.equal(seen.size, 16);
+});
+
+test("LocalSend requires nested, zoned calendar timestamps and separates access time", () => {
+  const audit = file => core.validateLocalSendV2({files: {a: file}});
+  const epoch = "1970-01-01T00:00:00Z";
+  for (const metadata of [null, {}, {modified: null}, {accessed: epoch}]) {
+    assert.equal(audit({modified: epoch, metadata}).issues[0].code, "MISSING_MTIME_FIELD");
+  }
+  for (const modified of ["", 0, true, [], {}, "2040-01-01", "2001-02-29T00:00:00Z",
+    "2000-01-01T24:00:00Z", "2000-01-01T00:00:00", epoch + "\n", "2000-01-01T00:00:00+00:60"]) {
+    assert.equal(audit({modified: epoch, metadata: {modified}}).issues[0].code, "INVALID_MODIFIED_ISO");
+  }
+  for (const files of [[], null, {a: null}, {a: []}, {a: {metadata: []}}, {a: {metadata: "x"}}]) {
+    assert.throws(() => core.validateLocalSendV2({files}));
+  }
+  const result = audit({metadata: {modified: "1969-12-31t19:00:00.123456-05:00", accessed: epoch}});
+  assert.deepEqual(result.records[0].stamps.map(s => s.ms), [123, 0]);
+  for (const modified of ["0000-02-29T12:00:00Z", "2024-02-29t23:59:59z", "2100-01-01T00:00:00+05:30"]) {
+    assert.equal(audit({metadata: {modified}}).preservedCount, 1);
+  }
 });

@@ -8,7 +8,9 @@
 
 [![虚构 JPEG 文件的外层时间、内嵌时间及下方标出的差值](preview-zh.png)](https://zaki-zzz.github.io/MtimeScope/?zh)
 
-相关协议工作 · [LocalSend #3991](https://github.com/localsend/localsend/pull/3991)
+相关协议工作 · [LocalSend #3991](https://github.com/localsend/localsend/pull/3991) · [复算 Windows 文件时间实测](tests/README.md)
+
+运行 `python -IB tests/replay_3991.py` 复核两版页面的落盘记录。原版保留了 **0/12** 个修改时间，补丁版保留了 **12/12** 个。本机的 24 份文件内容全部匹配。
 
 ---
 
@@ -16,7 +18,7 @@
 
 | 泳道层级 | 本地解析的二进制结构（`Uint8Array` / Python 标准库） | 自动识别的失真模式 |
 |---|---|---|
-| **01 外层 FS / 传输层** | 浏览器 `File.lastModified`（毫秒）、Python `st_mtime_ns`（纳秒）、LocalSend v2 `modified`（RFC3339） | `CLOBBERED_MTIME`：网页上传/下载抹除外层修改时间 |
+| **01 外层 FS / 传输层** | 浏览器 `File.lastModified`（毫秒）、Python `st_mtime_ns`（纳秒）、LocalSend v2 `metadata.modified`（RFC3339） | `CLOBBERED_MTIME`：网页上传/下载抹除外层修改时间 |
 | **02 归档容器头** | **ZIP** MS-DOS 中央目录（2 秒粒度本地时间）对比 `0x5455` UTC 扩展时间戳（1 秒）与 `0x000a` NTFS `FILETIME`（100 纳秒）；**TAR** 八进制 `USTAR` 与亚秒级 `PAX` | `DOS_2S_ROUNDING`（奇秒 2 秒舍入漂移）与 `TZ_SKEW`（缺失 `0x5455` UTC 标记导致的时区偏移） |
 | **03 内嵌媒体与文档** | **JPEG** `APP1` TIFF `ExifIFD`（`DateTimeOriginal` / `Digitized` / `OffsetTimeOriginal`）；**PNG** `tIME` 与 `eXIf`；**PDF** `/CreationDate` 与 `/ModDate` | 拍摄/成稿时间与外层文件修改时间出现跨天/跨月断层 |
 | **04 自验证单文件凭据** | 导出锁死 `default-src 'none'` CSP 的独立单 `.html` 报告，内置 WebCrypto SHA-256 自校验徽章 | 即使多年后托管站点下线，单文件仍可离线自证数据未被篡改 |
@@ -28,7 +30,7 @@
 ### 1. 纯浏览器零安装工作台
 直接双击本地 [`index.html`](index.html) 或访问 **[zaki-zzz.github.io/MtimeScope](https://zaki-zzz.github.io/MtimeScope/)**：
 - 点击 **重置为示例**，一键检视包含未修复网页上传 JPEG、PR `#3991` 保真 PNG、DOS 舍入 PDF 与 `0x5455` ZIP 的四件套基准样本。
-- 切换至 **LocalSend v2 核对**，核验 `/api/localsend/v2/prepare-upload` 请求 JSON 是否完整携带 RFC3339 `modified` 时间戳。
+- 切换至 **LocalSend v2 核对**，核验 `/api/localsend/v2/prepare-upload` 请求 JSON 是否包含带时区的 `metadata.modified` 时间戳。
 - 点击 **导出 HTML**，生成带 SHA-256 自检徽章的离线单文件档案。
 
 ### 2. Python 3 标准库命令行（`mtimescope.py`）

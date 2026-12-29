@@ -402,7 +402,7 @@
           deltaMs: s.ms - refNow,
           summary: `${s.source} lies in the future (+${formatDelta(s.ms - refNow)})`
         });
-      } else if (s.ms <= 315532800000) {
+      } else if (rec.kind !== "localsend-v2" && s.ms <= 315532800000) {
         // <= 1980-01-01 (epoch 0 or DOS epoch floor)
         anomalies.push({
           code: "EPOCH_ZERO",
@@ -596,72 +596,67 @@
     return ext || "binary";
   }
 
-  // Validate LocalSend Protocol v2 prepare-upload metadata JSON (PR #3991 mtime fidelity contract)
+  // Date.parse accepts local times and normalizes some invalid dates. Wire timestamps
+  // must describe an instant. Validate the calendar before converting to milliseconds.
+  function parseProtocolTime(value) {
+    if (typeof value !== "string") return null;
+    const parts = /^(\d{4})-(\d{2})-(\d{2})[Tt]([01]\d|2[0-3]):([0-5]\d):([0-5]\d)(?:\.(\d+))?([Zz]|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.exec(value);
+    if (!parts || parts[0] !== value) return null;
+    const [, yy, mm, dd, hour, minute, second, fraction = "", zone] = parts;
+    const wall = new Date(0);
+    wall.setUTCFullYear(+yy, +mm - 1, +dd);
+    if (wall.getUTCMonth() !== +mm - 1 || wall.getUTCDate() !== +dd) return null;
+    wall.setUTCHours(+hour, +minute, +second, +fraction.slice(0, 3).padEnd(3, "0"));
+    const offset = zone.length === 1 ? 0 :
+      (zone[0] === "-" ? -1 : 1) * (+zone.slice(1, 3) * 60 + +zone.slice(4));
+    return wall.getTime() - offset * 60000;
+  }
+
+  // LocalSend v2, section 4.1. A prepare request is evidence of what was sent.
+  // Only a separate observation of the destination can establish the disk mtime.
   function validateLocalSendV2(payload, nowMs) {
-    const refNow = nowMs || Date.now();
-    let obj = payload;
-    if (typeof payload === "string") obj = JSON.parse(payload);
-    if (!obj || typeof obj !== "object") throw new Error("Expected LocalSend v2 JSON object.");
-    const filesMap = obj.files && typeof obj.files === "object" ? obj.files : (!obj.info ? obj : null);
-    if (!filesMap) throw new Error("Missing 'files' dictionary in LocalSend v2 prepare-upload payload.");
+    const obj = typeof payload === "string" ? JSON.parse(payload) : payload;
+    const dictionary = v => v && typeof v === "object" && !Array.isArray(v);
+    if (!dictionary(obj?.files)) throw new Error("Expected a LocalSend v2 files object.");
     const issues = [];
     const records = [];
-    for (const [id, meta] of Object.entries(filesMap)) {
-      if (!meta || typeof meta !== "object") continue;
-      const fname = String(meta.fileName || id);
-      const size = Number(meta.size || 0);
-      const stamps = [];
-      let hasModified = false;
-      if (meta.modified) {
-        const ms = Date.parse(meta.modified);
-        if (Number.isFinite(ms)) {
-          hasModified = true;
-          stamps.push({
-            lane: "fs",
-            source: "LocalSend:v2.modified",
-            ms,
-            iso: new Date(ms).toISOString(),
-            precision: /\.\d+/.test(meta.modified) ? "sub-s" : "1s",
-            note: String(meta.modified)
-          });
-        } else {
-          issues.push({id, fileName: fname, code: "INVALID_MODIFIED_ISO", detail: `Unparseable modified: ${meta.modified}`});
-        }
-      } else {
-        issues.push({
-          id,
-          fileName: fname,
-          code: "MISSING_MTIME_FIELD",
-          detail: "No 'modified' field sent — receiver will clobber file mtime to transfer time (see localsend#3991)"
-        });
+    let preservedCount = 0;
+    for (const [id, file] of Object.entries(obj.files)) {
+      if (!dictionary(file) || (file.metadata != null && !dictionary(file.metadata))) {
+        throw new Error("Invalid file or metadata object.");
       }
-      if (meta.accessed) {
-        const ams = Date.parse(meta.accessed);
-        if (Number.isFinite(ams)) {
-          stamps.push({
-            lane: "embedded",
-            source: "LocalSend:v2.accessed",
-            ms: ams,
-            iso: new Date(ams).toISOString(),
-            precision: "1s",
-            note: String(meta.accessed)
-          });
-        }
+      const fileName = String(file.fileName || id);
+      const stamps = [];
+      const meta = file.metadata ?? {};
+      for (const key of ["modified", "accessed"]) {
+        const value = meta[key];
+        const ms = parseProtocolTime(value);
+        if (ms === null) continue;
+        stamps.push({
+          lane: key === "modified" ? "fs" : "embedded",
+          source: "LocalSend:v2.metadata." + key,
+          ms,
+          iso: new Date(ms).toISOString(),
+          precision: value.includes(".") ? "sub-s" : "1s",
+          note: value
+        });
       }
       const rec = classifyRecord({
-        name: `localsend://${id}/${fname}`,
-        size,
-        sha256: meta.sha256 ? String(meta.sha256) : "omitted-in-prepare-upload",
+        name: "localsend://" + id + "/" + fileName,
+        size: Number(file.size || 0),
+        sha256: file.sha256 ? String(file.sha256) : "omitted-in-prepare-upload",
         kind: "localsend-v2",
         stamps
-      }, refNow);
-      if (!hasModified) {
-        rec.anomalies.push({
-          code: "CLOBBERED_MTIME",
-          severity: "fault",
-          deltaMs: 0,
-          summary: "LocalSend v2 metadata omitted 'modified'; upload will lose original mtime"
-        });
+      }, nowMs);
+      if (stamps.some(s => s.lane === "fs")) {
+        // Field validity is independent of heuristics about its age.
+        preservedCount += 1;
+      } else {
+        const missing = meta.modified == null;
+        const code = missing ? "MISSING_MTIME_FIELD" : "INVALID_MODIFIED_ISO";
+        const detail = missing ? "Missing metadata.modified" : "Invalid metadata.modified timestamp";
+        issues.push({id, fileName, code, detail});
+        rec.anomalies.push({code, severity: "fault", deltaMs: 0, summary: detail});
         rec.status = "FAULT";
       }
       records.push(rec);
@@ -671,11 +666,12 @@
       alias: obj.info?.alias || "unknown-peer",
       version: obj.info?.version || "2.0",
       fileCount: records.length,
-      preservedCount: records.filter(r => r.status === "PRESERVED").length,
+      preservedCount,
       issues,
       records
     };
   }
+
 
   // Construct deterministic in-memory binary forensic sample bundle (JPEG w/ EXIF, PDF w/ ModDate, ZIP w/ 0x5455 vs DOS)
   function buildSampleFixtures() {
@@ -855,9 +851,9 @@ th{background:var(--muted-bg);font-weight:650}code{font:12.5px ui-monospace,Cons
   const td=(t,cls)=>{const c=document.createElement("td");if(cls)c.className=cls;c.textContent=t;return c};
   tr.append(
    td(r.name+" ("+r.size+" B)"),
-   td(r.status,r.status),
+   td(r.kind === "localsend-v2" && r.status === "PRESERVED" ? "PRESENT" : r.status,r.status),
    td(r.stamps.map(s=>s.source+": "+s.iso).join(" | ")),
-   td(r.anomalies.length?r.anomalies.map(a=>a.code+": "+a.summary).join("; "):"Exact preservation"),
+   td(r.anomalies.length?r.anomalies.map(a=>a.code+": "+a.summary).join("; "):r.kind === "localsend-v2" ? "Request metadata only" : "Exact preservation"),
    td(String(r.sha256).slice(0,24))
   );
   tb.append(tr);

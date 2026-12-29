@@ -34,9 +34,25 @@ async function main() {
 
     // LocalSend Protocol v2 tab -> send to timeline
     await page.click("#tabProtocol");
-    assert.match(await page.innerText("#protoResult"), /1\/2 file\(s\) preserve original mtime/);
+    assert.match(await page.innerText("#protoResult"), /1\/2 files with valid metadata\.modified/);
+    const sample = await page.inputValue("#protoInput");
+    const epoch = {files:{a:{metadata:{modified:"1970-01-01T00:00:00.000Z"}}}};
+    await page.fill("#protoInput", JSON.stringify(epoch));
+    assert.equal(await page.innerText("#protoResult"), "");
+    await page.click("#protoRun");
+    assert.match(await page.innerText("#protoResult"), /^1\/1/);
+    await page.click("#langToggle");
+    assert.match(await page.innerText("#protoResult"), /有效的 metadata\.modified/);
+    await page.click("#langToggle");
+    await page.fill("#protoInput", "{");
+    await page.click("#protoToTimeline");
+    assert.equal(await page.isVisible("#protocolPanel"), true);
+    assert.match(await page.innerText("#protoResult"), /Invalid request/);
+    await page.fill("#protoInput", sample);
     await page.click("#protoToTimeline");
     assert.equal(await page.innerText("#mTotal"), "2");
+    assert.match(await page.innerText("#recordRows"), /Request only/);
+    assert.doesNotMatch(await page.innerText("#recordRows"), /0 drift|PRESERVED/);
 
     // Check responsive 390px zero horizontal overflow
     await page.setViewportSize({width: 390, height: 820});

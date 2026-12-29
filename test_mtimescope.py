@@ -2,6 +2,7 @@
 from datetime import datetime, timezone
 import json
 import os
+import runpy
 from pathlib import Path
 import struct
 import tempfile
@@ -76,13 +77,76 @@ class MtimeScopeTests(unittest.TestCase):
             "info": {"alias": "Desk"},
             "files": {
                 "f1": {"id": "f1", "fileName": "raw.wav", "size": 12},
-                "f2": {"id": "f2", "fileName": "fixed.wav", "size": 12, "modified": "2026-05-14T09:12:08Z"},
+                "f2": {"id": "f2", "fileName": "fixed.wav", "size": 12,
+                       "metadata": {"modified": "2026-05-14T09:12:08Z"}},
             },
         }
         res = mtimescope.validate_localsend_v2(payload)
         self.assertEqual(res["fileCount"], 2)
         self.assertEqual(res["preservedCount"], 1)
         self.assertEqual(res["issues"][0]["code"], "MISSING_MTIME_FIELD")
+
+    def test_localsend_disk_replay_detects_altered_receipts(self):
+        folder = Path(__file__).parent / "tests"
+        verify = runpy.run_path(str(folder / "replay_3991.py"))["verify"]
+        source = (folder / "localsend-3991.json").read_bytes()
+        self.assertEqual(verify(json.loads(source))["after"]["disk"], 12)
+        for field, bad in (("diskMtimeNs", "1"), ("diskSha256", "00"), ("nativeModified", None)):
+            altered = json.loads(source)
+            row = next(r for r in altered if r["arm"] == "after" and r["request"] == 2)
+            row["observations"]["epoch.bin"][field] = bad
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                verify(altered)
+        with self.assertRaises(ValueError):
+            verify(json.loads(source)[:-1])
+
+    def test_localsend_v2_browser_requests(self):
+        fixture = Path(__file__).parent / "tests" / "localsend-3991.json"
+        requests = json.loads(fixture.read_bytes())
+        self.assertEqual(len(requests), 16)
+        counts = {"before": 0, "after": 0}
+        stamps = set()
+        for request in requests:
+            arm = request["arm"]
+            with self.subTest(arm=arm, channel=request["channel"], zone=request["timezone"], request=request["request"]):
+                res = mtimescope.validate_localsend_v2({"files": request["files"]})
+                n = len(request["files"])
+                counts[arm] += n
+                if arm == "after":
+                    stamps.update(f["metadata"]["modified"] for f in request["files"].values())
+                self.assertEqual(res["fileCount"], n)
+                self.assertEqual(res["preservedCount"], n if arm == "after" else 0)
+                self.assertEqual([i["code"] for i in res["issues"]], [] if arm == "after" else ["MISSING_MTIME_FIELD"] * n)
+        self.assertEqual(counts, {"before": 12, "after": 12})
+        self.assertIn("1970-01-01T00:00:00.000Z", stamps)
+        self.assertIn("2004-05-06T07:08:10.123Z", stamps)
+
+    def test_localsend_v2_only_nested_modification_time_counts(self):
+        stamp = "2026-05-14T09:12:08Z"
+        for metadata in (None, {}, {"accessed": stamp}, {"modified": None}):
+            with self.subTest(metadata=metadata):
+                res = mtimescope.validate_localsend_v2({"files": {"f": {"modified": stamp, "metadata": metadata}}})
+                self.assertEqual(res["preservedCount"], 0)
+                self.assertEqual(res["issues"][0]["code"], "MISSING_MTIME_FIELD")
+
+    def test_localsend_v2_timestamps(self):
+        valid = ["0000-02-29T00:00:00Z", "2000-02-29t23:59:59.123456789z",
+                 "2004-05-06T09:08:10+02:00", "1970-01-01T00:00:00.1-05:30"]
+        invalid = ["", 0, False, ["2026-01-01T00:00:00Z"], "2001-01-01", "1900-02-29T01:23:45Z",
+                   "2026-04-31T00:00:00Z", "2026-01-01T00:00:00", "2026-01-01T00:00:00.Z",
+                   "2026-01-01T24:00:00Z", "2026-01-01T00:00:60Z", "2026-01-01T00:00:00+24:00",
+                   "2026-01-01T00:00:00+00:60", "2026-01-01T00:00:00Z\n"]
+        for value in valid + invalid:
+            with self.subTest(value=value):
+                res = mtimescope.validate_localsend_v2({"files": {"f": {"metadata": {"modified": value}}}})
+                self.assertEqual(res["preservedCount"], int(value in valid))
+                self.assertEqual([i["code"] for i in res["issues"]], [] if value in valid else ["INVALID_MODIFIED_ISO"])
+
+    def test_localsend_v2_malformed_objects(self):
+        for payload in (None, {}, {"files": []}, {"files": {"f": None}},
+                        {"files": {"f": {"metadata": []}}}, {"files": {"f": {"metadata": False}}}):
+            with self.subTest(payload=payload), self.assertRaises(ValueError):
+                mtimescope.validate_localsend_v2(payload)
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from calendar import monthrange
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -299,26 +300,47 @@ def compare_trees(src: Path, dst: Path, tolerance_ms: float = 1.0) -> dict:
     }
 
 
+_V2_TIMESTAMP = re.compile(
+    r"(\d{4})-(0[1-9]|1[0-2])-(\d{2})[Tt](?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d"
+    r"(?:\.\d+)?(?:[Zz]|[+-](?:[01]\d|2[0-3]):[0-5]\d)",
+    re.ASCII,
+)
+
+
+def _valid_v2_timestamp(value: object) -> bool:
+    match = _V2_TIMESTAMP.fullmatch(value) if isinstance(value, str) else None
+    if not match:
+        return False
+    # The proleptic Gregorian calendar supports year 0000, which datetime rejects.
+    year, month, day = map(int, match.groups())
+    return 1 <= day <= monthrange(year, month)[1]
+
+
 def validate_localsend_v2(payload: dict) -> dict:
-    files_map = payload.get("files") if isinstance(payload.get("files"), dict) else None
-    if files_map is None:
+    """Count valid metadata.modified fields on the wire, independent of disk writes."""
+    if not isinstance(payload, dict) or not isinstance(payload.get("files"), dict):
         raise ValueError("Missing 'files' object in LocalSend v2 prepare-upload payload.")
+    files_map = payload["files"]
     issues = []
     preserved = 0
-    for fid, meta in files_map.items():
-        fname = str(meta.get("fileName", fid))
-        mod = meta.get("modified")
-        if not mod:
+    for fid, entry in files_map.items():
+        if not isinstance(entry, dict):
+            raise ValueError(f"Expected file object for {fid}.")
+        metadata = entry.get("metadata")
+        if metadata is not None and not isinstance(metadata, dict):
+            raise ValueError(f"Expected metadata object or null for {fid}.")
+        fname = str(entry.get("fileName", fid))
+        mod = metadata.get("modified") if metadata is not None else None
+        if mod is None:
             issues.append({"id": fid, "fileName": fname, "code": "MISSING_MTIME_FIELD"})
+        elif _valid_v2_timestamp(mod):
+            preserved += 1
         else:
-            try:
-                datetime.fromisoformat(str(mod).replace("Z", "+00:00"))
-                preserved += 1
-            except ValueError:
-                issues.append({"id": fid, "fileName": fname, "code": "INVALID_MODIFIED_ISO", "value": str(mod)})
+            issues.append({"id": fid, "fileName": fname, "code": "INVALID_MODIFIED_ISO", "value": str(mod)})
+    info = payload.get("info")
     return {
         "protocol": "LocalSend-v2",
-        "alias": payload.get("info", {}).get("alias", "unknown"),
+        "alias": info.get("alias", "unknown") if isinstance(info, dict) else "unknown",
         "fileCount": len(files_map),
         "preservedCount": preserved,
         "issues": issues,

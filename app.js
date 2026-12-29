@@ -87,8 +87,8 @@
       legWarn: "WARN (DOS 2s 舍入 / 时区偏移)",
       legFault: "FAULT (外层 mtime 被覆盖 / 异常值)",
       protoTitle: "LocalSend Protocol v2 元数据保真审计",
-      protoLead: "粘贴或加载 /api/localsend/v2/prepare-upload 请求 JSON，核验每个文件条目是否携带 RFC3339 modified / accessed 字段，防止网页或跨端接收时丢失原始 mtime。",
-      protoSample: "载入 PR #3991 保真报文对比样本",
+      protoLead: "核对 prepare-upload 请求中每个文件的 metadata.modified。要确认落盘时间，还需检查接收端文件。",
+      protoSample: "载入有时间和缺少时间的示例",
       protoRun: "核验当前 JSON 报文",
       protoToTimeline: "送入四泳道时间线查看",
       protoLabel: "prepare-upload 请求体 JSON（仅在本机内存解析）",
@@ -127,8 +127,8 @@
       legWarn: "WARN (DOS 2s rounding / TZ skew)",
       legFault: "FAULT (Clobbered mtime / Future / Epoch 0)",
       protoTitle: "LocalSend Protocol v2 Metadata Fidelity Audit",
-      protoLead: "Inspect /api/localsend/v2/prepare-upload JSON payloads to verify RFC3339 modified / accessed fields and prevent receiver mtime clobbering.",
-      protoSample: "Load PR #3991 comparison payload",
+      protoLead: "Check metadata.modified in each prepare-upload file. Verify the saved file separately to confirm its time on disk.",
+      protoSample: "Load example with one missing time",
       protoRun: "Validate JSON payload",
       protoToTimeline: "Send to 4-swimlane timeline",
       protoLabel: "prepare-upload payload JSON (parsed locally in memory)",
@@ -185,6 +185,7 @@
     $("protoRun").textContent = c.protoRun;
     $("protoToTimeline").textContent = c.protoToTimeline;
     $("protoLabel").textContent = c.protoLabel;
+    if ($("protoResult").hasChildNodes()) runProtoCheck();
     renderAll();
   }
 
@@ -194,6 +195,12 @@
 
   function renderAll() {
     const totalStamps = records.reduce((acc, r) => acc + r.stamps.length, 0);
+    const protocol = records.some(r => r.kind === "localsend-v2");
+    const copy = COPY[lang];
+    $("lPreserved").textContent = protocol ? (lang === "en" ? "No flags" : "无异常标记") : copy.lPreserved;
+    document.querySelector('[data-filter="PRESERVED"]').textContent =
+      protocol ? (lang === "en" ? "No flags" : "无异常标记") : copy.fOk;
+    $("legOk").textContent = protocol ? (lang === "en" ? "No flags" : "无异常标记") : copy.legOk;
     const preserved = records.filter(r => r.status === "PRESERVED").length;
     const alerts = records.length - preserved;
     const count = records.filter(rec => samples.has(rec)).length;
@@ -352,7 +359,7 @@
       const tdStatus = document.createElement("td");
       const tag = document.createElement("span");
       tag.className = `tag ${rec.status}`;
-      tag.textContent = rec.status;
+      tag.textContent = rec.kind === "localsend-v2" && rec.status === "PRESERVED" ? "PRESENT" : rec.status;
       tdStatus.append(tag);
 
       const tdStamps = document.createElement("td");
@@ -369,7 +376,9 @@
       tdStamps.append(ul);
 
       const tdDrift = document.createElement("td");
-      if (!rec.anomalies.length) {
+      if (rec.kind === "localsend-v2" && !rec.anomalies.length) {
+        tdDrift.textContent = lang === "en" ? "Request only" : "仅核对请求";
+      } else if (!rec.anomalies.length) {
         tdDrift.textContent = lang === "en"
           ? `0 drift across ${rec.stamps.length} source(s)`
           : `${rec.stamps.length} 个时间源完全一致 (Δ 0)`;
@@ -496,8 +505,10 @@
         fileName: "oscilloscope-trace-preserved.csv",
         size: 184320,
         fileType: "text/csv",
-        modified: "2026-05-14T09:12:08.000Z",
-        accessed: "2026-05-14T09:20:00.000Z"
+        metadata: {
+          modified: "2026-05-14T09:12:08.000Z",
+          accessed: "2026-05-14T09:20:00.000Z"
+        }
       }
     }
   };
@@ -506,11 +517,15 @@
   function runProtoCheck() {
     const box = $("protoResult");
     box.replaceChildren();
+    lastProtoAudit = null;
     try {
-      const res = core.validateLocalSendV2($("protoInput").value, Date.UTC(2026, 11, 27, 1, 0, 0));
+      const res = core.validateLocalSendV2($("protoInput").value);
       lastProtoAudit = res;
       const h = document.createElement("strong");
-      h.textContent = `${res.protocol} · Peer "${res.alias}" — ${res.preservedCount}/${res.fileCount} file(s) preserve original mtime`;
+      const fraction = res.preservedCount + "/" + res.fileCount;
+      h.textContent = lang === "en"
+        ? fraction + " files with valid metadata.modified in this request"
+        : fraction + " 个文件在请求中携带有效的 metadata.modified";
       box.append(h);
       if (res.issues.length) {
         const ul = document.createElement("ul");
@@ -518,16 +533,21 @@
           const li = document.createElement("li");
           const c = document.createElement("code");
           c.textContent = iss.code;
-          li.append(c, document.createTextNode(` ${iss.fileName}: ${iss.detail}`));
+          const reason = iss.code === "MISSING_MTIME_FIELD" ? "缺少修改时间" : "修改时间格式无效";
+          li.append(c, document.createTextNode(" " + iss.fileName + " · " + (lang === "en" ? iss.detail : reason)));
           ul.append(li);
         }
         box.append(ul);
       }
     } catch (err) {
-      box.textContent = "JSON Error: " + err.message;
+      box.textContent = lang === "en" ? "Invalid request · " + err.message : "请求格式无效 · " + err.message;
     }
   }
 
+  $("protoInput").oninput = () => {
+    lastProtoAudit = null;
+    $("protoResult").replaceChildren();
+  };
   $("protoSamplePatched").onclick = () => {
     playTone("tick");
     $("protoInput").value = JSON.stringify(SAMPLE_V2, null, 2);
