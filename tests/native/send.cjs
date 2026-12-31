@@ -55,6 +55,18 @@ function validatedFiles(raw, mode, batch) {
   return files;
 }
 
+async function waitForUpload(pending) {
+  let timer;
+  const deadline = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error('upload timeout')), 15000);
+  });
+  try {
+    await Promise.race([pending, deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 let stage = 'arguments';
 async function main(argv) {
   const {origin, mode, timezone, workdir, channel} = options(argv);
@@ -74,6 +86,10 @@ async function main(argv) {
     const page = await browser.newPage({timezoneId: timezone, serviceWorkers: 'block'});
     page.setDefaultTimeout(15000);
     let failed = false;
+    const uploads = [];
+    // Create observation barriers before selecting a file. WebKit can return
+    // from setInputFiles while the page still has its initial idle state.
+    const pending = fixtures.map((_, i) => new Promise(resolve => { uploads[i] = resolve; }));
     const prepares = [], uploadStatuses = [], events = [];
     page.on('pageerror', () => { failed = true; });
     page.on('dialog', dialog => {
@@ -94,6 +110,7 @@ async function main(argv) {
         } else if (u.pathname === api + 'upload') {
           uploadStatuses.push(status);
           events.push('upload');
+          uploads[uploadStatuses.length - 1]();
         } else {
           failed = true;
         }
@@ -118,9 +135,15 @@ async function main(argv) {
       }, {capture: true, once: true});
     });
     await picker.setInputFiles(inputPath);
-    await page.waitForFunction(() => window.uploading === false);
+    stage = 'change';
+    await page.waitForFunction(() => window.observedPickerTime !== undefined);
     const picked = await page.evaluate(() => window.observedPickerTime);
+    stage = 'timestamp';
     assert.equal(picked, fixtures[0][2]);
+    stage = 'transfer';
+    await waitForUpload(pending[0]);
+    await page.waitForFunction(() => window.uploading === false);
+    stage = 'response';
     assert.equal(failed, false);
     assert.deepEqual(events, ['prepare', 'upload']);
     assert.equal(prepares[0].status, 200);
@@ -136,6 +159,8 @@ async function main(argv) {
       document.dispatchEvent(new DragEvent('drop', {dataTransfer, bubbles: true, cancelable: true}));
       return observed;
     }, fixtures.slice(1));
+    stage = 'batch';
+    await waitForUpload(pending[2]);
     await page.waitForFunction(() => window.uploading === false);
     const inputMtimesMs = [picked, ...dropped];
     assert.deepEqual(inputMtimesMs, fixtures.map(row => row[2]));
