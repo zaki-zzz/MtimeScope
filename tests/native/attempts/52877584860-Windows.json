@@ -1,0 +1,787 @@
+{
+  "attempt": 1,
+  "base": "c9c3e3fc01fbf96a835838b067a30f51787344bc",
+  "cases": [
+    {
+      "browser": {
+        "browserVersion": "161.0.8219.4",
+        "channel": "chromium",
+        "inputMtimesMs": [
+          1083827290000,
+          1083827290123,
+          0
+        ],
+        "mode": "before",
+        "pageSha256": "2fd16e58e48c2752699d526e7fdfb501fcfb5989aa9e4062636d5ed6bd045285",
+        "prepares": [
+          {
+            "files": {
+              "0": {
+                "fileName": "dated.txt",
+                "fileType": "text/plain",
+                "id": "0",
+                "size": 10
+              }
+            },
+            "status": 200
+          },
+          {
+            "files": {
+              "0": {
+                "fileName": "time.bin",
+                "fileType": "application/octet-stream",
+                "id": "0",
+                "size": 1
+              },
+              "1": {
+                "fileName": "epoch.bin",
+                "fileType": "application/octet-stream",
+                "id": "1",
+                "size": 1
+              }
+            },
+            "status": 200
+          }
+        ],
+        "timezone": "Asia/Hong_Kong",
+        "uploadStatuses": [
+          200,
+          200,
+          200
+        ]
+      },
+      "disk": {
+        "dated.txt": {
+          "bytes": 10,
+          "mtime_ns": 1798680083409770300,
+          "sha256": "8802ad89e1550c9e1d091512a010684ff7f5fbad01eeee13b2b56bcb35f876df"
+        },
+        "epoch.bin": {
+          "bytes": 1,
+          "mtime_ns": 1798680083428864100,
+          "sha256": "df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c"
+        },
+        "time.bin": {
+          "bytes": 1,
+          "mtime_ns": 1798680083424866200,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+        }
+      },
+      "end_ns": 1798680083588110900,
+      "native": {
+        "ended": 2,
+        "files": [
+          {
+            "modified": null,
+            "name": "dated.txt",
+            "size": 10
+          },
+          {
+            "modified": null,
+            "name": "time.bin",
+            "size": 1
+          },
+          {
+            "modified": null,
+            "name": "epoch.bin",
+            "size": 1
+          }
+        ],
+        "prepared": 2
+      },
+      "start_ns": 1798680081791207300
+    },
+    {
+      "browser": {
+        "browserVersion": "161.0.8219.4",
+        "channel": "chromium",
+        "inputMtimesMs": [
+          1083827290000,
+          1083827290123,
+          0
+        ],
+        "mode": "after",
+        "pageSha256": "e23497e917d00b4fa9feeb8c46e5631cf9b299ccea8db06d7241a53cc8c3778d",
+        "prepares": [
+          {
+            "files": {
+              "0": {
+                "fileName": "dated.txt",
+                "fileType": "text/plain",
+                "id": "0",
+                "metadata": {
+                  "modified": "2004-05-06T07:08:10.000Z"
+                },
+                "size": 10
+              }
+            },
+            "status": 200
+          },
+          {
+            "files": {
+              "0": {
+                "fileName": "time.bin",
+                "fileType": "application/octet-stream",
+                "id": "0",
+                "metadata": {
+                  "modified": "2004-05-06T07:08:10.123Z"
+                },
+                "size": 1
+              },
+              "1": {
+                "fileName": "epoch.bin",
+                "fileType": "application/octet-stream",
+                "id": "1",
+                "metadata": {
+                  "modified": "1970-01-01T00:00:00.000Z"
+                },
+                "size": 1
+              }
+            },
+            "status": 200
+          }
+        ],
+        "timezone": "Asia/Hong_Kong",
+        "uploadStatuses": [
+          200,
+          200,
+          200
+        ]
+      },
+      "disk": {
+        "dated.txt": {
+          "bytes": 10,
+          "mtime_ns": 1083827290000000000,
+          "sha256": "8802ad89e1550c9e1d091512a010684ff7f5fbad01eeee13b2b56bcb35f876df"
+        },
+        "epoch.bin": {
+          "bytes": 1,
+          "mtime_ns": 0,
+          "sha256": "df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c"
+        },
+        "time.bin": {
+          "bytes": 1,
+          "mtime_ns": 1083827290123000000,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+        }
+      },
+      "end_ns": 1798680085001825400,
+      "native": {
+        "ended": 2,
+        "files": [
+          {
+            "modified": "2004-05-06T07:08:10.000Z",
+            "name": "dated.txt",
+            "size": 10
+          },
+          {
+            "modified": "2004-05-06T07:08:10.123Z",
+            "name": "time.bin",
+            "size": 1
+          },
+          {
+            "modified": "1970-01-01T00:00:00.000Z",
+            "name": "epoch.bin",
+            "size": 1
+          }
+        ],
+        "prepared": 2
+      },
+      "start_ns": 1798680083592135800
+    },
+    {
+      "browser": {
+        "browserVersion": "161.0.8219.4",
+        "channel": "chromium",
+        "inputMtimesMs": [
+          1083827290000,
+          1083827290123,
+          0
+        ],
+        "mode": "after",
+        "pageSha256": "e23497e917d00b4fa9feeb8c46e5631cf9b299ccea8db06d7241a53cc8c3778d",
+        "prepares": [
+          {
+            "files": {
+              "0": {
+                "fileName": "dated.txt",
+                "fileType": "text/plain",
+                "id": "0",
+                "metadata": {
+                  "modified": "2004-05-06T07:08:10.000Z"
+                },
+                "size": 10
+              }
+            },
+            "status": 200
+          },
+          {
+            "files": {
+              "0": {
+                "fileName": "time.bin",
+                "fileType": "application/octet-stream",
+                "id": "0",
+                "metadata": {
+                  "modified": "2004-05-06T07:08:10.123Z"
+                },
+                "size": 1
+              },
+              "1": {
+                "fileName": "epoch.bin",
+                "fileType": "application/octet-stream",
+                "id": "1",
+                "metadata": {
+                  "modified": "1970-01-01T00:00:00.000Z"
+                },
+                "size": 1
+              }
+            },
+            "status": 200
+          }
+        ],
+        "timezone": "America/New_York",
+        "uploadStatuses": [
+          200,
+          200,
+          200
+        ]
+      },
+      "disk": {
+        "dated.txt": {
+          "bytes": 10,
+          "mtime_ns": 1083827290000000000,
+          "sha256": "8802ad89e1550c9e1d091512a010684ff7f5fbad01eeee13b2b56bcb35f876df"
+        },
+        "epoch.bin": {
+          "bytes": 1,
+          "mtime_ns": 0,
+          "sha256": "df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c"
+        },
+        "time.bin": {
+          "bytes": 1,
+          "mtime_ns": 1083827290123000000,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+        }
+      },
+      "end_ns": 1798680086438630800,
+      "native": {
+        "ended": 2,
+        "files": [
+          {
+            "modified": "2004-05-06T07:08:10.000Z",
+            "name": "dated.txt",
+            "size": 10
+          },
+          {
+            "modified": "2004-05-06T07:08:10.123Z",
+            "name": "time.bin",
+            "size": 1
+          },
+          {
+            "modified": "1970-01-01T00:00:00.000Z",
+            "name": "epoch.bin",
+            "size": 1
+          }
+        ],
+        "prepared": 2
+      },
+      "start_ns": 1798680085005610900
+    },
+    {
+      "browser": {
+        "browserVersion": "161.0.8219.4",
+        "channel": "chromium",
+        "inputMtimesMs": [
+          1083827290000,
+          1083827290123,
+          0
+        ],
+        "mode": "before",
+        "pageSha256": "2fd16e58e48c2752699d526e7fdfb501fcfb5989aa9e4062636d5ed6bd045285",
+        "prepares": [
+          {
+            "files": {
+              "0": {
+                "fileName": "dated.txt",
+                "fileType": "text/plain",
+                "id": "0",
+                "size": 10
+              }
+            },
+            "status": 200
+          },
+          {
+            "files": {
+              "0": {
+                "fileName": "time.bin",
+                "fileType": "application/octet-stream",
+                "id": "0",
+                "size": 1
+              },
+              "1": {
+                "fileName": "epoch.bin",
+                "fileType": "application/octet-stream",
+                "id": "1",
+                "size": 1
+              }
+            },
+            "status": 200
+          }
+        ],
+        "timezone": "America/New_York",
+        "uploadStatuses": [
+          200,
+          200,
+          200
+        ]
+      },
+      "disk": {
+        "dated.txt": {
+          "bytes": 10,
+          "mtime_ns": 1798680087668343700,
+          "sha256": "8802ad89e1550c9e1d091512a010684ff7f5fbad01eeee13b2b56bcb35f876df"
+        },
+        "epoch.bin": {
+          "bytes": 1,
+          "mtime_ns": 1798680087689013200,
+          "sha256": "df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c"
+        },
+        "time.bin": {
+          "bytes": 1,
+          "mtime_ns": 1798680087685978900,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+        }
+      },
+      "end_ns": 1798680087837436900,
+      "native": {
+        "ended": 2,
+        "files": [
+          {
+            "modified": null,
+            "name": "dated.txt",
+            "size": 10
+          },
+          {
+            "modified": null,
+            "name": "time.bin",
+            "size": 1
+          },
+          {
+            "modified": null,
+            "name": "epoch.bin",
+            "size": 1
+          }
+        ],
+        "prepared": 2
+      },
+      "start_ns": 1798680086440643000
+    },
+    {
+      "browser": {
+        "browserVersion": "162.0.1",
+        "channel": "firefox",
+        "inputMtimesMs": [
+          1083827290000,
+          1083827290123,
+          0
+        ],
+        "mode": "before",
+        "pageSha256": "2fd16e58e48c2752699d526e7fdfb501fcfb5989aa9e4062636d5ed6bd045285",
+        "prepares": [
+          {
+            "files": {
+              "0": {
+                "fileName": "dated.txt",
+                "fileType": "text/plain",
+                "id": "0",
+                "size": 10
+              }
+            },
+            "status": 200
+          },
+          {
+            "files": {
+              "0": {
+                "fileName": "time.bin",
+                "fileType": "application/octet-stream",
+                "id": "0",
+                "size": 1
+              },
+              "1": {
+                "fileName": "epoch.bin",
+                "fileType": "application/octet-stream",
+                "id": "1",
+                "size": 1
+              }
+            },
+            "status": 200
+          }
+        ],
+        "timezone": "Asia/Hong_Kong",
+        "uploadStatuses": [
+          200,
+          200,
+          200
+        ]
+      },
+      "disk": {
+        "dated.txt": {
+          "bytes": 10,
+          "mtime_ns": 1798680091681995200,
+          "sha256": "8802ad89e1550c9e1d091512a010684ff7f5fbad01eeee13b2b56bcb35f876df"
+        },
+        "epoch.bin": {
+          "bytes": 1,
+          "mtime_ns": 1798680091710321400,
+          "sha256": "df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c"
+        },
+        "time.bin": {
+          "bytes": 1,
+          "mtime_ns": 1798680091704248500,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+        }
+      },
+      "end_ns": 1798680092574691900,
+      "native": {
+        "ended": 2,
+        "files": [
+          {
+            "modified": null,
+            "name": "dated.txt",
+            "size": 10
+          },
+          {
+            "modified": null,
+            "name": "time.bin",
+            "size": 1
+          },
+          {
+            "modified": null,
+            "name": "epoch.bin",
+            "size": 1
+          }
+        ],
+        "prepared": 2
+      },
+      "start_ns": 1798680087840691500
+    },
+    {
+      "browser": {
+        "browserVersion": "162.0.1",
+        "channel": "firefox",
+        "inputMtimesMs": [
+          1083827290000,
+          1083827290123,
+          0
+        ],
+        "mode": "after",
+        "pageSha256": "e23497e917d00b4fa9feeb8c46e5631cf9b299ccea8db06d7241a53cc8c3778d",
+        "prepares": [
+          {
+            "files": {
+              "0": {
+                "fileName": "dated.txt",
+                "fileType": "text/plain",
+                "id": "0",
+                "metadata": {
+                  "modified": "2004-05-06T07:08:10.000Z"
+                },
+                "size": 10
+              }
+            },
+            "status": 200
+          },
+          {
+            "files": {
+              "0": {
+                "fileName": "time.bin",
+                "fileType": "application/octet-stream",
+                "id": "0",
+                "metadata": {
+                  "modified": "2004-05-06T07:08:10.123Z"
+                },
+                "size": 1
+              },
+              "1": {
+                "fileName": "epoch.bin",
+                "fileType": "application/octet-stream",
+                "id": "1",
+                "metadata": {
+                  "modified": "1970-01-01T00:00:00.000Z"
+                },
+                "size": 1
+              }
+            },
+            "status": 200
+          }
+        ],
+        "timezone": "Asia/Hong_Kong",
+        "uploadStatuses": [
+          200,
+          200,
+          200
+        ]
+      },
+      "disk": {
+        "dated.txt": {
+          "bytes": 10,
+          "mtime_ns": 1083827290000000000,
+          "sha256": "8802ad89e1550c9e1d091512a010684ff7f5fbad01eeee13b2b56bcb35f876df"
+        },
+        "epoch.bin": {
+          "bytes": 1,
+          "mtime_ns": 0,
+          "sha256": "df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c"
+        },
+        "time.bin": {
+          "bytes": 1,
+          "mtime_ns": 1083827290123000000,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+        }
+      },
+      "end_ns": 1798680097066198500,
+      "native": {
+        "ended": 2,
+        "files": [
+          {
+            "modified": "2004-05-06T07:08:10.000Z",
+            "name": "dated.txt",
+            "size": 10
+          },
+          {
+            "modified": "2004-05-06T07:08:10.123Z",
+            "name": "time.bin",
+            "size": 1
+          },
+          {
+            "modified": "1970-01-01T00:00:00.000Z",
+            "name": "epoch.bin",
+            "size": 1
+          }
+        ],
+        "prepared": 2
+      },
+      "start_ns": 1798680092578725300
+    },
+    {
+      "browser": {
+        "browserVersion": "162.0.1",
+        "channel": "firefox",
+        "inputMtimesMs": [
+          1083827290000,
+          1083827290123,
+          0
+        ],
+        "mode": "after",
+        "pageSha256": "e23497e917d00b4fa9feeb8c46e5631cf9b299ccea8db06d7241a53cc8c3778d",
+        "prepares": [
+          {
+            "files": {
+              "0": {
+                "fileName": "dated.txt",
+                "fileType": "text/plain",
+                "id": "0",
+                "metadata": {
+                  "modified": "2004-05-06T07:08:10.000Z"
+                },
+                "size": 10
+              }
+            },
+            "status": 200
+          },
+          {
+            "files": {
+              "0": {
+                "fileName": "time.bin",
+                "fileType": "application/octet-stream",
+                "id": "0",
+                "metadata": {
+                  "modified": "2004-05-06T07:08:10.123Z"
+                },
+                "size": 1
+              },
+              "1": {
+                "fileName": "epoch.bin",
+                "fileType": "application/octet-stream",
+                "id": "1",
+                "metadata": {
+                  "modified": "1970-01-01T00:00:00.000Z"
+                },
+                "size": 1
+              }
+            },
+            "status": 200
+          }
+        ],
+        "timezone": "America/New_York",
+        "uploadStatuses": [
+          200,
+          200,
+          200
+        ]
+      },
+      "disk": {
+        "dated.txt": {
+          "bytes": 10,
+          "mtime_ns": 1083827290000000000,
+          "sha256": "8802ad89e1550c9e1d091512a010684ff7f5fbad01eeee13b2b56bcb35f876df"
+        },
+        "epoch.bin": {
+          "bytes": 1,
+          "mtime_ns": 0,
+          "sha256": "df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c"
+        },
+        "time.bin": {
+          "bytes": 1,
+          "mtime_ns": 1083827290123000000,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+        }
+      },
+      "end_ns": 1798680105481791600,
+      "native": {
+        "ended": 2,
+        "files": [
+          {
+            "modified": "2004-05-06T07:08:10.000Z",
+            "name": "dated.txt",
+            "size": 10
+          },
+          {
+            "modified": "2004-05-06T07:08:10.123Z",
+            "name": "time.bin",
+            "size": 1
+          },
+          {
+            "modified": "1970-01-01T00:00:00.000Z",
+            "name": "epoch.bin",
+            "size": 1
+          }
+        ],
+        "prepared": 2
+      },
+      "start_ns": 1798680097071088400
+    },
+    {
+      "browser": {
+        "browserVersion": "162.0.1",
+        "channel": "firefox",
+        "inputMtimesMs": [
+          1083827290000,
+          1083827290123,
+          0
+        ],
+        "mode": "before",
+        "pageSha256": "2fd16e58e48c2752699d526e7fdfb501fcfb5989aa9e4062636d5ed6bd045285",
+        "prepares": [
+          {
+            "files": {
+              "0": {
+                "fileName": "dated.txt",
+                "fileType": "text/plain",
+                "id": "0",
+                "size": 10
+              }
+            },
+            "status": 200
+          },
+          {
+            "files": {
+              "0": {
+                "fileName": "time.bin",
+                "fileType": "application/octet-stream",
+                "id": "0",
+                "size": 1
+              },
+              "1": {
+                "fileName": "epoch.bin",
+                "fileType": "application/octet-stream",
+                "id": "1",
+                "size": 1
+              }
+            },
+            "status": 200
+          }
+        ],
+        "timezone": "America/New_York",
+        "uploadStatuses": [
+          200,
+          200,
+          200
+        ]
+      },
+      "disk": {
+        "dated.txt": {
+          "bytes": 10,
+          "mtime_ns": 1798680112329113300,
+          "sha256": "8802ad89e1550c9e1d091512a010684ff7f5fbad01eeee13b2b56bcb35f876df"
+        },
+        "epoch.bin": {
+          "bytes": 1,
+          "mtime_ns": 1798680112357061900,
+          "sha256": "df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c"
+        },
+        "time.bin": {
+          "bytes": 1,
+          "mtime_ns": 1798680112352620400,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+        }
+      },
+      "end_ns": 1798680113328843400,
+      "native": {
+        "ended": 2,
+        "files": [
+          {
+            "modified": null,
+            "name": "dated.txt",
+            "size": 10
+          },
+          {
+            "modified": null,
+            "name": "time.bin",
+            "size": 1
+          },
+          {
+            "modified": null,
+            "name": "epoch.bin",
+            "size": 1
+          }
+        ],
+        "prepared": 2
+      },
+      "start_ns": 1798680105484831900
+    },
+    {
+      "arm": "before",
+      "engine": "webkit",
+      "error": "upload test failed at timestamp",
+      "zone": "Asia/Hong_Kong"
+    },
+    {
+      "arm": "after",
+      "engine": "webkit",
+      "error": "upload test failed at timestamp",
+      "zone": "Asia/Hong_Kong"
+    },
+    {
+      "arm": "after",
+      "engine": "webkit",
+      "error": "upload test failed at timestamp",
+      "zone": "America/New_York"
+    },
+    {
+      "arm": "before",
+      "engine": "webkit",
+      "error": "upload test failed at timestamp",
+      "zone": "America/New_York"
+    }
+  ],
+  "executable_sha256": "8b61e35e28f42004c4e25228fd4efd46cd5ce51e07864a00edd752ea79e4dcb8",
+  "head": "681c62b0f9dc31be67fce1fe1a46b542520b715a",
+  "lock_sha256": "0970955df48dfe2e56d9ad3236f958e3b5857ac49ef6223f6a38a97c4ded6075",
+  "machine": "AMD64",
+  "revision": "1d8394bce37cd06dbc27bf5cc27782c750ab43d6",
+  "run_id": 52877584860,
+  "rustc": "rustc 1.97.1 (8bab26f4f 2026-07-14)",
+  "schema": 1,
+  "system": "Windows"
+}

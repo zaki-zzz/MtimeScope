@@ -81,6 +81,27 @@ test("16 captured v2 requests distinguish both versions in Chrome and Edge", () 
   assert.equal(seen.size, 16);
 });
 
+test("Native matrix captures decode each observed wire time exactly", () => {
+  for (const system of ["Linux", "Darwin", "Windows"]) {
+    // Only inspect the wire data here. Python's integer replay handles disk nanoseconds.
+    const {cases} = require(`./tests/native/${system}.json`);
+    assert.equal(cases.length, 12);
+    for (const {browser} of cases) {
+      const {mode, prepares} = browser;
+      const fields = prepares.flatMap(({files}) => {
+        const {fileCount, preservedCount, issues, records} = core.validateLocalSendV2({files});
+        assert.equal(preservedCount, mode === "before" ? 0 : fileCount);
+        assert.equal(issues.length, fileCount - preservedCount);
+        assert.ok(issues.every(issue => issue.code === "MISSING_MTIME_FIELD"));
+        return records.map(r => r.stamps[0]?.ms);
+      });
+      const wire = prepares.flatMap(({files}) => Object.values(files).map(file =>
+        mode === "before" ? undefined : Date.parse(file.metadata.modified)));
+      assert.deepEqual(fields, wire);
+    }
+  }
+});
+
 test("LocalSend requires nested, zoned calendar timestamps and separates access time", () => {
   const audit = file => core.validateLocalSendV2({files: {a: file}});
   const epoch = "1970-01-01T00:00:00Z";

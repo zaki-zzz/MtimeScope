@@ -8,9 +8,9 @@ The four built-in examples include a JPEG whose timestamps differ by **225.2 day
 
 [![File and embedded times for the synthetic JPEG, with the gap marked below](preview.png)](https://zaki-zzz.github.io/MtimeScope/?en)
 
-Related protocol work · [LocalSend #3991](https://github.com/localsend/localsend/pull/3991) · [Replay the Windows file time test](tests/README.md)
+Related protocol work · [LocalSend #3991](https://github.com/localsend/localsend/pull/3991) · [Replay the native file time tests](tests/README.md)
 
-Run `python -IB tests/replay_3991.py` to compare the two web pages. The original preserved **0/12** file times on disk and the patch preserved **12/12**. All 24 files matched their source bytes on this PC.
+**Can the same file report two different times?** On two Windows systems a single file object in Playwright WebKit returned timestamps one second apart. [Inspect the blank-page experiment](tests/native/PICKER.md) or run `python -IB tests/native/picker_replay.py` offline.
 
 ---
 

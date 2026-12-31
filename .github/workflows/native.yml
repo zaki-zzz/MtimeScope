@@ -1,0 +1,51 @@
+name: LocalSend native comparison
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    if: github.repository == 'zaki-zzz/MtimeScope'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 22
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: zaki-zzz/localsend
+          ref: 681c62b0f9dc31be67fce1fe1a46b542520b715a
+          path: fixture/core
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install Playwright
+        run: npm install --ignore-scripts --no-save --no-package-lock --no-audit --no-fund playwright-core@1.66.1
+      - name: Install Linux libraries
+        if: runner.os == 'Linux'
+        run: node node_modules/playwright-core/cli.js install-deps chromium firefox webkit
+      - name: Download browser engines
+        run: node node_modules/playwright-core/cli.js install --only-shell chromium firefox webkit
+      - name: Collect requests, receiver events and saved files
+        run: python -IB tests/native/trial.py fixture
+      - name: Verify all observations
+        shell: bash
+        run: python -IB tests/native/replay.py fixture/*.json
+      - name: Keep observations even after a failed case
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mtime-${{ matrix.os }}
+          path: fixture/*.json
+          if-no-files-found: error
+          retention-days: 21

@@ -2,7 +2,40 @@
 
 [LocalSend #3991](https://github.com/localsend/localsend/pull/3991) · [Protocol §4.1](https://github.com/localsend/protocol#41-preparation-metadata-only) · [Recorded inputs and results](localsend-3991.json) · [中文](#中文)
 
-Run this command from the repository root with Python 3.11 or newer. It checks the stored observations offline. It needs no browser, packages or service.
+Run the commands from the repository root with Python 3.11 or newer. Offline replay needs no browser, packages or service.
+
+## Three engines, three systems
+
+[Paired native run](https://github.com/zaki-zzz/MtimeScope/actions/runs/52878233884) · [File digests](native/manifest.json) · [Why one second went missing](native/PICKER.md) · [Test plan](../SPEC.md)
+
+~~~sh
+python -IB tests/native/replay.py
+~~~
+
+| Environment | Original page, exact on disk | Patched page, exact on disk | Patched request matched disk | Content matched |
+|---|---:|---:|---:|---:|
+| [Linux x86-64](native/Linux.json) | 0/18 | 18/18 | 18/18 | 36/36 |
+| [macOS arm64](native/Darwin.json) | 0/18 | 18/18 | 18/18 | 36/36 |
+| [Windows x64](native/Windows.json) | 0/18 | 17/18 | 18/18 | 36/36 |
+
+Run `python -IB tests/native/replay.py tests/native/Windows-local.json` for a separate Windows check with the saved receiver from the original study. It also measured 0/18, 17/18, 18/18 and 36/36. Each row uses Chromium, Firefox and WebKit with two emulated zones and three fixed inputs per arm. The input and scope details are below. The same two pages and Rust receiver source were used throughout.
+
+**Where a second was lost.** Each Windows run had one patched WebKit upload in which the picker file reached the wire one second early. Its saved time matched the request exactly. The event listener's separate read of `File.lastModified` also differed from the patched page's request in 1/6 picker trials on the runner and 2/6 locally. The [isolated test](native/PICKER.md) reproduces variable reads on both Windows systems without any server.
+
+**Attempt history.** The [initial experiment](https://github.com/zaki-zzz/MtimeScope/actions/runs/52876181725) finished on macOS and was stopped during Linux setup. The [first Windows run](https://github.com/zaki-zzz/MtimeScope/actions/runs/52877119584) lost [three picker trials](native/attempts/52877119584-Windows.json). Waiting for change and upload events still left [four missing trials](native/attempts/52877584860-Windows.json) in the [next Windows job](https://github.com/zaki-zzz/MtimeScope/actions/runs/52877584860) and [four locally](native/attempts/local-Windows.json). The superseded macOS job was cancelled while queued. The collector then retained one-second picker discrepancies to observe the full path. Every discrepancy from the source still counts as a miss. Replay rejects all three incomplete Windows series. The table contains one complete workflow, with no substitutions from other runs.
+
+**Live measurement.** The manual [native workflow](../.github/workflows/native.yml) checks out the pinned LocalSend fork in a disposable directory. [trial.py](native/trial.py) checks both page digests, prepares a loopback-only receiver and builds the locked Rust example. [send.cjs](native/send.cjs) uses Playwright 1.66.1. Replay checks the archived bytes against a manifest in this repository. Use the Actions run to check provenance. The archive has integer nanoseconds, so parse it with an integer-preserving reader. The earlier two-browser Windows study follows.
+
+## 三系统复测
+
+运行 `python -IB tests/native/replay.py` 离线复算表中三组记录。每组固定 Chromium、Firefox、WebKit，分别模拟香港和纽约时区。Linux 和 macOS 从 0/18 提升到 18/18，Windows 从 0/18 提升到 17/18。三个系统均有 36/36 份内容匹配，补丁请求中的 18/18 个时间都准确落盘。
+
+本机留存的接收程序另测一轮，结果同表中的 Windows 行。两轮 Windows 都有一份由 WebKit 选择的文件在请求中已经提前一秒。页面选择事件的独立读数与补丁发出的值也有不同。云端 6 次里有 1 次，本机 6 次里有 2 次。[空白页独立实验](native/PICKER.md)在两台机器上都复现了同一对象的读数变化。
+
+首轮 Windows 有三组文件选择测试没有完成，增加事件等待后云端和本机仍各缺四组。之后保留偏差继续测到落盘，按原始时间严格计分。失败记录与取消的任务见上方链接。表中三行来自同一次云端工作流。下方另列较早的 Chrome 和 Edge 对照。
+
+## Original Windows series
+
 
 ~~~sh
 python -IB tests/replay_3991.py

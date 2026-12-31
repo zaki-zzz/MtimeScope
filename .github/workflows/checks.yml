@@ -18,7 +18,11 @@ jobs:
           node-version: '22'
       - run: python -B design_gate.py
       - run: python -B -m unittest discover -v
-      - run: node --test mtime_core_checks.cjs
+      - run: python -IB tests/replay_3991.py
+      - run: python -IB tests/native/replay.py
+      - run: python -IB tests/native/replay.py tests/native/Windows-local.json
+      - run: python -IB tests/native/picker_replay.py
+      - run: node --test mtime_core_checks.cjs tests/native/test_send.cjs
       - run: npm install --ignore-scripts --no-save --no-package-lock playwright-core@1.66.1
       - run: npx --no-install playwright-core install --with-deps chromium
       - run: node design_smoke.cjs
