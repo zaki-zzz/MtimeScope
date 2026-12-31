@@ -1,13 +1,6 @@
 name: LocalSend native comparison
 on:
   workflow_dispatch:
-  push:
-    branches: [evidence/native-mtime-3991]
-    paths:
-      - '.github/workflows/native.yml'
-      - 'tests/native/*.cjs'
-      - 'tests/native/*.rs'
-      - 'tests/native/trial.py'
 permissions:
   contents: read
 jobs:

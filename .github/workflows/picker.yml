@@ -1,0 +1,28 @@
+name: Same-file timestamp reads
+on:
+  workflow_dispatch:
+  push:
+    branches: [evidence/native-mtime-3991]
+    paths: ['tests/native/picker.cjs']
+permissions:
+  contents: read
+jobs:
+  observe:
+    if: github.repository == 'zaki-zzz/MtimeScope'
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: npm install --ignore-scripts --no-save --no-package-lock --no-fund --no-audit playwright-core@1.66.1
+      - run: node node_modules/playwright-core/cli.js install --only-shell chromium firefox webkit
+      - run: node tests/native/picker.cjs
+      - run: python -IB tests/native/picker_replay.py picker.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: windows-picker
+          path: picker.json
+          if-no-files-found: error
+          retention-days: 21
