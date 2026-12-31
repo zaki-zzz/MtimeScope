@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15]
+        os: [ubuntu-24.04, macos-15, windows-2025]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 22
     env:
@@ -33,12 +33,21 @@ jobs:
           path: fixture/core
           fetch-depth: 2
           persist-credentials: false
-      - name: Install browser engines
-        run: |
-          npm install --ignore-scripts --no-save --no-package-lock playwright-core@1.66.1
-          npx --no-install playwright-core install --with-deps chromium firefox webkit
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install Playwright
+        run: npm install --ignore-scripts --no-save --no-package-lock --no-audit --no-fund playwright-core@1.66.1
+      - name: Install Linux libraries
+        if: runner.os == 'Linux'
+        run: node node_modules/playwright-core/cli.js install-deps chromium firefox webkit
+      - name: Download browser engines
+        run: node node_modules/playwright-core/cli.js install --only-shell chromium firefox webkit
       - name: Collect requests, receiver events and saved files
-        run: python3 -IB tests/native/trial.py fixture
+        run: python -IB tests/native/trial.py fixture
+      - name: Verify all observations
+        shell: bash
+        run: python -IB tests/native/replay.py fixture/*.json
       - name: Keep observations even after a failed case
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

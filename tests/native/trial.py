@@ -48,7 +48,8 @@ def prepare(root):
             "e23497e917d00b4fa9feeb8c46e5631cf9b299ccea8db06d7241a53cc8c3778d", "patch")
     path = src / BIND
     original = git("show", "HEAD:" + BIND)
-    require(original == path.read_bytes() and original.count(b"Addr::UNSPECIFIED") == 2, "binds")
+    require(original == path.read_bytes().replace(b"\r\n", b"\n") and
+            original.count(b"Addr::UNSPECIFIED") == 2, "binds")
     with (root / "before.html").open("xb") as out:
         out.write(before)
     example = src / "packages/core/examples/mtime_probe.rs"
@@ -59,7 +60,8 @@ def prepare(root):
     require(git("diff", "HEAD", "--name-only").decode().splitlines() == [BIND], "extra edits")
     sp.run(["cargo", "build", "--locked", "-p", "localsend", "--features", "http",
             "--example", "mtime_probe", "--target-dir", str(root / "target")], cwd=src, check=True)
-    return root / "target/debug/examples/mtime_probe"
+    name = "mtime_probe.exe" if os.name == "nt" else "mtime_probe"
+    return root / "target/debug/examples" / name
 
 
 def observe(exe, engine, zone, arm):
@@ -102,18 +104,22 @@ def observe(exe, engine, zone, arm):
 
 def main(root):
     system = platform.system()
-    require(system in ("Linux", "Darwin"), "unsupported runner")
+    require(system in ("Linux", "Darwin", "Windows"), "unsupported runner")
     exe = prepare(root)
-    cases = []
+    lock = (root / "core/Cargo.lock").read_bytes()
     record = dict(schema=1, system=system, machine=platform.machine(),
                   rustc=sp.check_output(["rustc", "--version"], cwd=root / "core", text=True).strip(),
                   executable_sha256=digest(exe.read_bytes()),
-                  lock_sha256=digest((root / "core/Cargo.lock").read_bytes()),
+                  lock_sha256=digest(lock.replace(b"\r\n", b"\n")),
                   head=HEAD, base=BASE, run_id=int(os.environ["GITHUB_RUN_ID"]),
                   attempt=int(os.environ["GITHUB_RUN_ATTEMPT"]),
-                  revision=os.environ["GITHUB_SHA"], cases=cases)
-    out = root / (system + ".json")
-    require(not out.exists(), "fresh output required")
+                  revision=os.environ["GITHUB_SHA"], cases=[])
+    collect(exe, root / (system + ".json"), record)
+
+
+def collect(exe, out, record):
+    cases = record["cases"]
+    require(not cases and not out.exists(), "fresh output required")
     errors = 0
     for i, (engine, zone) in enumerate(itertools.product(ENGINES, ZONES)):
         for arm in (("after", "before") if i % 2 else ("before", "after")):
