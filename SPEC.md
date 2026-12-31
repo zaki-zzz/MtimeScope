@@ -1,0 +1,12 @@
+# MtimeScope · LocalSend native comparison
+
+[Upstream #3991](https://github.com/localsend/localsend/pull/3991) adds modified times to the web uploader. The upstream request test and [Windows replay](tests/README.md) cover different boundaries. This test checks how far those times travel on two additional operating systems.
+
+1. Pin the parent and patch by commit and LF page digest. Use one build of the patched Rust core for both pages on each host. Replace both wildcard binds with loopback and supply an accept/path handler. Only LocalSend writes the received bytes and times.
+2. On Linux and macOS cross Chromium, Firefox and WebKit with Hong Kong and New York emulated time zones. Alternate arm order by browser/zone pair. Use one file picker and a scripted two-file drop per page. Use exactly the [Windows inputs](tests/README.md). Retain failures. A failed browser setup or lost observation cannot count as a passing pair.
+3. Check HTTP, browser input, transmitted and decoded metadata, bytes, SHA-256 and file time separately. Each system needs all 12 page trials. Expect 0/18 original and 18/18 patched exact file times per host and 36/36 intact payloads. Original times must fall within two seconds of the transfer window. Compare integer nanoseconds to input milliseconds × 1,000,000. No rounding.
+4. Publish counts only with the run link and a standard-library replay under three minutes from a clean checkout. Every major change and public comparison must document prior work, a paired measurement and a replay command. Show setup failures separately. No claims about other devices, the Flutter app, network resilience or upstream acceptance.
+
+## 中文
+
+上游回归测试检查请求字段，已有的 Windows 记录覆盖了接收端落盘。新增实验把同一套输入带到 Linux 和 macOS。两版页面共用同一份只监听回环地址的 Rust 接收端。分别核对三种浏览器引擎、两个模拟时区下的请求、接收端解码、内容和修改时间。每个系统预期旧版保留 0/18，补丁版保留 18/18，内容一致 36/36。保留所有失败记录，缺项时不报告通过。每项重大改动和公开对比都要列出已有工作、配对测量和三分钟内能离线复算的命令。结论限于测试环境。
