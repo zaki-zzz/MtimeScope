@@ -36,5 +36,6 @@ def report(path):
 
 
 if __name__ == "__main__":
-    for filename in sys.argv[1:] or [Path(__file__).with_name("picker-local.json")]:
+    sources = [Path(__file__).with_name(f"picker-{label}.json") for label in ("local", "hosted")]
+    for filename in sys.argv[1:] or sources:
         report(Path(filename))

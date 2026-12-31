@@ -8,9 +8,9 @@
 
 [![虚构 JPEG 文件的外层时间、内嵌时间及下方标出的差值](preview-zh.png)](https://zaki-zzz.github.io/MtimeScope/?zh)
 
-相关协议工作 · [LocalSend #3991](https://github.com/localsend/localsend/pull/3991) · [复算 Windows 文件时间实测](tests/README.md)
+相关协议工作 · [LocalSend #3991](https://github.com/localsend/localsend/pull/3991) · [复算文件时间落盘实测](tests/README.md)
 
-运行 `python -IB tests/replay_3991.py` 复核两版页面的落盘记录。原版保留了 **0/12** 个修改时间，补丁版保留了 **12/12** 个。本机的 24 份文件内容全部匹配。
+**同一个文件能读出两个时间吗？** 在两台 Windows 机器上，Playwright 的 WebKit 对同一个文件对象读出了相差一秒的时间。[查看空白页实验](tests/native/PICKER.md#中文)，或运行 `python -IB tests/native/picker_replay.py` 离线复算。
 
 ---
 

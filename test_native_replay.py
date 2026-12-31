@@ -79,6 +79,49 @@ class NativeReplayTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "incomplete trial"):
             replay.replay([path])
 
+    def test_published_measurements(self):
+        totals = replay.archived(TESTS / "native")
+        for system, expected in {"Linux": 18, "Darwin": 18, "Windows": 17}.items():
+            row = totals[system]
+            self.assertEqual((row["before"], row["after"], row["wire_matches"], row["content"]),
+                             (0, expected, 18, 36))
+
+    def test_later_failed_trials_remain_incomplete(self):
+        for name in ("52877584860-Windows", "local-Windows"):
+            path = TESTS / f"native/attempts/{name}.json"
+            with self.assertRaisesRegex(ValueError, "incomplete trial"):
+                replay.replay([path])
+
+    def test_independent_picker_observations(self):
+        import runpy
+        inspect = runpy.run_path(str(TESTS / "native/picker_replay.py"))["inspect"]
+        for label, early, changes, digest in [
+            ("local", 139, 126, "84138689c17a9e466d2e1d281d5877b9b6c1decb4923515ce525c54b6f6c57e7"),
+            ("hosted", 66, 98, "0a19698d1ec68cf2ed54d132b51ad8e5b732dd0a82585187e42011e55b166352"),
+        ]:
+            raw = (TESTS / f"native/picker-{label}.json").read_bytes()
+            self.assertEqual(sha256(raw).hexdigest(), digest)
+            data = json.loads(raw)
+            for engine, _, ms, series, offsets, switches in inspect(data):
+                if engine != "webkit" or series == "controls":
+                    self.assertEqual((offsets, switches), ({0: 256}, 0))
+                elif ms == 1083827290000:
+                    self.assertEqual((offsets, switches), ({-1000: early, 0: 256-early}, changes))
+                else:
+                    self.assertEqual((offsets, switches), ({-123: 256}, 0))
+            for broken in (dict(after="0"), dict(reads=[0] * 255), dict(controls=[True] * 256)):
+                altered = deepcopy(data)
+                altered["rows"][0].update(broken)
+                with self.assertRaises(ValueError):
+                    inspect(altered)
+
+    def test_local_windows_archive(self):
+        path = TESTS / "native/Windows-local.json"
+        self.assertEqual(sha256(path.read_bytes()).hexdigest(),
+                         "2724871c6cd9eee125d6d338690dac10b4c9de314cf54bf8cd4e05239e296163")
+        totals = replay.replay([path])["Windows"]
+        self.assertEqual((totals["before"], totals["after"], totals["wire_matches"]), (0, 17, 18))
+
     def test_webkit_input_and_wire_are_independent_observations(self):
         data = dict(sample(), system="Windows")
         case = data["cases"][9]

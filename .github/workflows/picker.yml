@@ -1,9 +1,6 @@
 name: Same-file timestamp reads
 on:
   workflow_dispatch:
-  push:
-    branches: [evidence/native-mtime-3991]
-    paths: ['tests/native/picker.cjs']
 permissions:
   contents: read
 jobs:

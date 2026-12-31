@@ -1,0 +1,24 @@
+{
+  "hosts": {
+    "Darwin": {
+      "artifact_digest": "sha256:31702647dc7609783c2b0f8851e3b6671401dab4506f6f109b2e5413237e0627",
+      "artifact_id": 18293493959,
+      "runner": "macos-15",
+      "sha256": "7b7cf2508c793b2090a4c88d3dfbd4ea97114920ee6139668ffdfa06ba01b58f"
+    },
+    "Linux": {
+      "artifact_digest": "sha256:fe69fed719daaa09b2301551a8ee9ef559990b266ec5efaa6e0250d2db1c2280",
+      "artifact_id": 18292844740,
+      "runner": "ubuntu-24.04",
+      "sha256": "3ba73db0b8f1a5ed08c8ec5fd37da1efa5fafb0fad58a2b6314b4b32d7a96e65"
+    },
+    "Windows": {
+      "artifact_digest": "sha256:c6c238ba81c242aeedd44cd19b1d95e08525735f41791c2c22401b80450b7c47",
+      "artifact_id": 18294086619,
+      "runner": "windows-2025",
+      "sha256": "2da3676915ef19e49adb3ee2398f48fdfcea35d62da7db11202d0a8faeaaff2c"
+    }
+  },
+  "revision": "56f8a4e32892324ea88298637d41fcf053c74f50",
+  "run_id": 52878233884
+}

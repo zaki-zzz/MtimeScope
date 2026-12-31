@@ -121,6 +121,22 @@ class MtimeScopeTests(unittest.TestCase):
         self.assertIn("1970-01-01T00:00:00.000Z", stamps)
         self.assertIn("2004-05-06T07:08:10.123Z", stamps)
 
+    def test_native_capture_requests(self):
+        root = Path(__file__).parent / "tests/native"
+        for system in ("Linux", "Darwin", "Windows"):
+            cases = json.loads((root / f"{system}.json").read_bytes())["cases"]
+            self.assertEqual(len(cases), 12)
+            for case in cases:
+                browser = case["browser"]
+                patched = browser["mode"] == "after"
+                for batch, req in enumerate(browser["prepares"], 1):
+                    with self.subTest(system=system, engine=browser["channel"], mode=browser["mode"]):
+                        res = mtimescope.validate_localsend_v2({"files": req["files"]})
+                        self.assertEqual(res["fileCount"], batch)
+                        self.assertEqual(res["preservedCount"], batch if patched else 0)
+                        self.assertEqual([i["code"] for i in res["issues"]],
+                                         [] if patched else ["MISSING_MTIME_FIELD"] * batch)
+
     def test_localsend_v2_only_nested_modification_time_counts(self):
         stamp = "2026-05-14T09:12:08Z"
         for metadata in (None, {}, {"accessed": stamp}, {"modified": None}):
