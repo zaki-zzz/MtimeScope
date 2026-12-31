@@ -46,8 +46,10 @@ def integers_only(value):
         integers_only(child)
 
 
-def check_case(case, key, versions, totals):
+def check_case(case, key, versions, totals, system):
     engine, zone, mode = key
+    if isinstance(case, dict) and "error" in case:
+        raise ValueError("incomplete trial recorded by the collector")
     require(set(case) == {"browser", "native", "disk", "start_ns", "end_ns"}, "case fields")
     start, end = case["start_ns"], case["end_ns"]
     require(0 < start <= end, "transfer window")
@@ -59,7 +61,12 @@ def check_case(case, key, versions, totals):
     require(isinstance(version, str) and version.strip() and
             versions.setdefault(engine, version) == version, "browser version")
     require(b["pageSha256"] == PAGES[mode], "page digest")
-    require(b["inputMtimesMs"] == [ms for _, ms, _ in FILES.values()], "input times")
+    source = [ms for _, ms, _ in FILES.values()]
+    picked = b["inputMtimesMs"]
+    probe = system == "Windows" and engine == "webkit"
+    earlier = [source[0] - 1000, *source[1:]]
+    require(picked == source or (probe and picked == earlier), "input times")
+    totals["picker_misses"] += picked != source
     require(b["uploadStatuses"] == [200] * 3 and len(b["prepares"]) == 2, "HTTP uploads")
     require(set(native) == {"prepared", "ended", "files"} and
             native["prepared"] == native["ended"] == 2, "native sessions")
@@ -79,7 +86,13 @@ def check_case(case, key, versions, totals):
                     (name == "dated.txt" and mime == "text/plain"), f"{name} file type")
             expected = dict(id=str(i), fileName=name, size=len(content), fileType=mime)
             stamp = iso if mode == "after" else None
+            wire_ms = ms
             if stamp:
+                previous = "2004-05-06T07:08:09.000Z"
+                if (probe and name == "dated.txt" and
+                        sent.get("metadata") == {"modified": previous}):
+                    stamp, wire_ms = previous, ms - 1000
+                totals["read_disagreements"] += wire_ms != picked[list(FILES).index(name)]
                 expected["metadata"] = {"modified": stamp}
             require(sent == expected, f"{name} wire metadata")
             require(decoded[name] == dict(name=name, size=len(content), modified=stamp),
@@ -91,7 +104,11 @@ def check_case(case, key, versions, totals):
             if mode == "before":
                 require(start - 2_000_000_000 <= saved <= end + 2_000_000_000, f"{name} control time")
             exact = saved == ms * 1_000_000
-            require(exact == (mode == "after"), f"{name} disk time")
+            if mode == "after":
+                require(saved == wire_ms * 1_000_000, f"{name} disk time")
+                totals["wire_matches"] += 1
+            else:
+                require(not exact, f"{name} control unexpectedly preserved")
             totals[mode] += exact
             totals["content"] += 1
 
@@ -123,7 +140,7 @@ def verify(data):
     versions, totals = {}, Counter()
     for case, key in zip(data["cases"], ORDER):
         try:
-            check_case(case, key, versions, totals)
+            check_case(case, key, versions, totals, data["system"])
         except (ValueError, TypeError, KeyError) as error:
             raise ValueError(f"{data['system']} {' '.join(key)}: {error}") from error
     return totals
@@ -145,12 +162,32 @@ def replay(paths):
     return systems
 
 
+def archived(root):
+    """Tie each archived file to the hosted run and its system name."""
+    manifest = json.loads((root / "manifest.json").read_bytes(), object_pairs_hook=unique)
+    hosts = ("Linux", "Darwin", "Windows")
+    require(set(manifest["hosts"]) == set(hosts), "host list")
+    paths = []
+    for host in hosts:
+        path = root / f"{host}.json"
+        raw = path.read_bytes()
+        entry = manifest["hosts"][host]
+        require(sha256(raw).hexdigest() == entry["sha256"], f"{host} digest")
+        data = json.loads(raw, object_pairs_hook=unique)
+        require(data["system"] == host and data.get("run_id") == manifest["run_id"] and
+                data["revision"] == manifest["revision"], f"{host} provenance")
+        paths.append(path)
+    return replay(paths)
+
+
 if __name__ == "__main__":
-    names = ("Linux.json", "Darwin.json", "Windows.json")
-    paths = list(map(Path, sys.argv[1:])) or [HERE / name for name in names]
     try:
-        for system, counts in replay(paths).items():
+        results = replay(list(map(Path, sys.argv[1:]))) if sys.argv[1:] else archived(HERE)
+        for system, counts in results.items():
             print(f"{system} | exact mtime before {counts['before']}/18, after {counts['after']}/18"
-                  f" | matching content {counts['content']}/36")
+                  f" | matching content {counts['content']}/36"
+                  f" | patched wire to disk {counts['wire_matches']}/18"
+                  f" | picker differences {counts['picker_misses']}/12"
+                  f" | capture vs patched request {counts['read_disagreements']}/6 different")
     except (ValueError, TypeError, KeyError, OSError) as error:
         sys.exit(f"Replay failed: {error}")

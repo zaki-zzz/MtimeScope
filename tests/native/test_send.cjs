@@ -29,6 +29,10 @@ test('time, byte count and files checked, request context never logged', () => {
   assert.deepEqual(got,files);
   assert.ok(!JSON.stringify(got).includes('not-logged'));
   assert.throws(()=>validatedFiles(dump(),'before',0));
+  files[0].metadata.modified='2004-05-06T07:08:09.000Z';
+  assert.throws(() => validatedFiles(dump(), 'after', 0));
+  assert.deepEqual(validatedFiles(dump(), 'after', 0, true), files);
+  files[0].metadata.modified='2004-05-06T07:08:10.000Z';
   files[0].metadata.extra='not-logged';
   assert.throws(()=>validatedFiles(dump(),'after',0));
   delete files[0].metadata.extra;

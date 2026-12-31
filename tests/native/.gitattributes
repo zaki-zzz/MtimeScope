@@ -1,0 +1,2 @@
+# These captured bytes are checked directly against archived artifact digests.
+*.json text eol=lf

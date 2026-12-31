@@ -11,8 +11,14 @@
 
 Repeat the full three-engine matrix on a Windows hosted runner and separately on the existing Windows control binary. Use the same targets per host. Normalize Cargo.lock CRLF to LF for cross-host comparison. Keep the historical Chrome and Edge series separate. A hosted comparison must use a single workflow revision and run ID across all hosts. Any setup retries remain visible in the run history.
 
+### Diagnostic extension after a failed Windows series
+
+In the first Windows runner series, three WebKit picker trials failed before a disk observation was saved. An independent local input-only probe then returned the original second or one second earlier for the same on-disk time. A capture listener reads the file separately from the uploader. Measure both reads independently through the capture event and wire timestamp. Keep the same fixtures, order, exact equality criterion and target of 18/18. Preserve a one-second discrepancy as a miss. Validate whether the receiver reproduces the actual wire value separately. A complete dataset can miss the target.
+
 ## 中文
 
 上游回归测试检查请求字段，已有的 Windows 记录覆盖了接收端落盘。新增实验把同一套输入带到 Linux 和 macOS。两版页面共用同一份只监听回环地址的 Rust 接收端。分别核对三种浏览器引擎、两个模拟时区下的请求、接收端解码、内容和修改时间。每个系统预期旧版保留 0/18，补丁版保留 18/18，内容一致 36/36。保留所有失败记录，缺项时不报告通过。每项重大改动和公开对比都要列出已有工作、配对测量和三分钟内能离线复算的命令。结论限于测试环境。
 
 补测计划增加 Windows 云端新构建和本机留存的对照程序，各跑相同的三引擎组合。跨系统比较前统一依赖锁文件的换行符。云端三组来自同一次工作流、同一提交。旧的 Chrome 和 Edge 测试单独报告。
+
+Windows 首轮有三组 WebKit 文件选择测试失败。本机空白页也出现提前一秒的读数。新增诊断记录分别核对选择事件和上传请求，两次读取可能不同。仍按原始文件时间精确比较，提前一秒计为未保留。另计接收端是否准确保存了请求里的时间。数据齐全与达到 18/18 目标分开报告。

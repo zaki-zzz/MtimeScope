@@ -1,5 +1,6 @@
 """Exercise the independent receipt replay with synthetic browser/OS combinations."""
 from copy import deepcopy
+from hashlib import sha256
 from importlib.util import module_from_spec, spec_from_file_location
 import json
 from pathlib import Path
@@ -67,6 +68,55 @@ class NativeReplayTests(unittest.TestCase):
             left.write_text('{"schema": 1, "schema": 1}', encoding="utf8")
             with self.assertRaisesRegex(ValueError, "duplicate JSON field"):
                 replay.replay([left])
+
+    def test_incomplete_windows_series_cannot_pass(self):
+        path = TESTS / "native/attempts/52877119584-Windows.json"
+        raw = path.read_bytes()
+        self.assertEqual(sha256(raw).hexdigest(),
+                         "ebe9ea252dd485bd2fc9bd76b26a20df2f4d8f61dee7c1b63ae899785ed67230")
+        failed = [case for case in json.loads(raw)["cases"] if "error" in case]
+        self.assertEqual(len(failed), 3)
+        with self.assertRaisesRegex(ValueError, "incomplete trial"):
+            replay.replay([path])
+
+    def test_webkit_input_and_wire_are_independent_observations(self):
+        data = dict(sample(), system="Windows")
+        case = data["cases"][9]
+        case["browser"]["inputMtimesMs"][0] -= 1000
+        totals = replay.verify(data)
+        self.assertEqual((totals["picker_misses"], totals["read_disagreements"], totals["after"]),
+                         (1, 1, 18))
+        stamp = "2004-05-06T07:08:09.000Z"
+        case["browser"]["prepares"][0]["files"]["0"]["metadata"]["modified"] = stamp
+        case["native"]["files"][0]["modified"] = stamp
+        with self.assertRaisesRegex(ValueError, "disk time"):
+            replay.verify(data)
+        case["disk"]["dated.txt"]["mtime_ns"] -= 1_000_000_000
+        totals = replay.verify(data)
+        self.assertEqual((totals["after"], totals["wire_matches"]), (17, 18))
+        with self.assertRaisesRegex(ValueError, "input times"):
+            replay.verify(dict(data, system="Linux"))
+
+    def test_archived_sources(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            data = sample()
+            meta = dict(run_id=data["run_id"], revision=data["revision"], hosts={})
+            for host in ("Linux", "Darwin", "Windows"):
+                raw = json.dumps(dict(data, system=host)).encode()
+                (root / f"{host}.json").write_bytes(raw)
+                meta["hosts"][host] = {"sha256": sha256(raw).hexdigest()}
+            manifest = root / "manifest.json"
+            manifest.write_bytes(json.dumps(meta).encode())
+            self.assertEqual(len(replay.archived(root)), 3)
+            (root / "Windows.json").write_bytes(raw + b" ")
+            with self.assertRaisesRegex(ValueError, "digest"):
+                replay.archived(root)
+            (root / "Windows.json").write_bytes(raw)
+            meta["run_id"] += 1
+            manifest.write_bytes(json.dumps(meta).encode())
+            with self.assertRaisesRegex(ValueError, "provenance"):
+                replay.archived(root)
 
     def test_missing_and_crossed_trials(self):
         data = sample()
